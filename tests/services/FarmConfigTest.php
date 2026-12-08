@@ -88,6 +88,7 @@ class FarmConfigTest extends FarmTestCase
         $this->assertFalse($shared['provision']);
         $this->assertSame('farmdb', $shared['database']);
         $this->assertSame('ferme_mon_wiki__', $shared['prefix']);
+        $this->assertSame('ferme_testwiki__', $this->farm(['yeswiki-farm-db-driver' => 'pgsql', 'db_database' => 'farmdb', 'yeswiki-farm-prefix' => 'Ferme_'])->databaseFor('TestWiki')['prefix']);
 
         $this->assertSame('sqlite', $this->farm()->databaseFor('mon-wiki')['driver']);
     }

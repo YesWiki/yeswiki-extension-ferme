@@ -315,11 +315,12 @@ class FarmConfig
         return $this->text('yeswiki-farm-admin-email');
     }
 
+    /** A wiki's table prefix, in lower case since PostgreSQL folds the names the core leaves unquoted. */
     public function tablePrefix(string $folder): string
     {
         $prefix = preg_replace('/[^A-Za-z0-9_]/', '_', $this->text('yeswiki-farm-prefix', 'yeswiki_')) ?? 'yeswiki_';
 
-        return $prefix . str_replace('-', '_', $folder) . '__';
+        return strtolower($prefix . str_replace('-', '_', $folder) . '__');
     }
 
     /**
@@ -343,7 +344,7 @@ class FarmConfig
             return ['driver' => 'sqlite', 'host' => '', 'port' => '', 'database' => '', 'user' => '', 'password' => '', 'prefix' => 'yeswiki_', 'provision' => false];
         }
 
-        $slug = substr(strtolower(rtrim($this->tablePrefix($folder), '_')), 0, 60);
+        $slug = substr(rtrim($this->tablePrefix($folder), '_'), 0, 60);
         if ($this->text('yeswiki-farm-db-admin-user') !== '') {
             return [
                 'driver' => $driver,
