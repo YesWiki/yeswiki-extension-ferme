@@ -152,6 +152,14 @@ class GenerateModelAction extends YesWikiAction
                 'message' => _t('FERME_INVALID_MODEL_NAME') . ' "' . $model . '"',
             ]);
         }
+        $forms = json_decode(html_entity_decode($data['wiki-import-forms']), 1);
+        $forms = is_array($forms) ? $forms : [];
+        if (!empty($this->formsStoredAsPages($forms)) && !method_exists(FormManager::class, 'newPageBody')) {
+            return $this->render('@templates/alert-message.twig', [
+                'type' => 'warning',
+                'message' => _t('FERME_MODEL_FROM_A_NEWER_YESWIKI'),
+            ]);
+        }
         $foldername = FarmConfig::MODELS_DIR . '/' . $model;
         if (!is_dir($foldername)) {
             @mkdir($foldername, 0777, true);
@@ -184,7 +192,7 @@ class GenerateModelAction extends YesWikiAction
             $sql .= '# end YesWiki pages' . "\n\n";
         }
 
-        $sql .= $this->formsSql(json_decode(html_entity_decode($data['wiki-import-forms']), 1));
+        $sql .= $this->formsSql($forms);
 
         $lists = json_decode(html_entity_decode($data['wiki-import-lists']), 1);
         if (is_array($lists) && !empty($lists)) {
@@ -255,15 +263,20 @@ class GenerateModelAction extends YesWikiAction
     }
 
     /** The SQL of a model's forms: pages when the source keeps them so, else the table the new wiki's migrations convert. */
-    private function formsSql($forms): string
+    private function formsSql(array $forms): string
     {
-        if (!is_array($forms) || empty($forms)) {
+        if (empty($forms)) {
             return '';
         }
-        $asPages = array_filter($forms, fn ($form) => !empty($form['tag']));
+        $asPages = $this->formsStoredAsPages($forms);
         $asRows = array_diff_key($forms, $asPages);
 
         return "# Bazar forms\n" . $this->formPagesSql($asPages) . $this->formRowsSql($asRows) . "# end Bazar forms\n\n";
+    }
+
+    private function formsStoredAsPages(array $forms): array
+    {
+        return array_filter($forms, fn ($form) => !empty($form['tag']));
     }
 
     private function formPagesSql(array $forms): string

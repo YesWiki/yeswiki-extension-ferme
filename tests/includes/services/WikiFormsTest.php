@@ -2,6 +2,7 @@
 
 namespace YesWiki\Test\Ferme\Service;
 
+use YesWiki\Bazar\Service\FormManager;
 use YesWiki\Core\Service\DbService;
 use YesWiki\Ferme\Service\WikiCreator;
 use YesWiki\Ferme\Service\WikiDatabase;
@@ -39,6 +40,8 @@ class WikiFormsTest extends YesWikiTestCase
 
     public function testTheDefaultWikiHasItsFormsInPages(): void
     {
+        $this->needsFormPages();
+
         $this->createWiki('setup/sql/default-content.sql');
 
         $this->assertSame([], (new WikiDatabase())->missingTables($this->db, $this->prefix));
@@ -48,6 +51,8 @@ class WikiFormsTest extends YesWikiTestCase
 
     public function testAModelOfAWikiWithFormPagesFillsPages(): void
     {
+        $this->needsFormPages();
+
         file_put_contents($this->model, $this->formsSql(['7' => self::FORM + ['tag' => 'l-ete']]));
 
         $this->createWiki($this->model);
@@ -69,6 +74,13 @@ class WikiFormsTest extends YesWikiTestCase
         $row = $this->db->query("SELECT * FROM `{$this->prefix}nature`")->fetch_assoc();
         $this->assertSame(self::FORM['bn_template'], $row['bn_template']);
         $this->assertSame([], $this->forms());
+    }
+
+    private function needsFormPages(): void
+    {
+        if (!method_exists(FormManager::class, 'newPageBody')) {
+            $this->markTestSkipped('this YesWiki keeps its forms in a table');
+        }
     }
 
     private function createWiki(string $modelFile): void

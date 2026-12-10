@@ -55,6 +55,7 @@ $GLOBALS['translations'] = array_merge(
         'FERME_WIKI_ACTION' => 'Actions',
         'FERME_ADD_WIKI' => 'Ajouter un wiki',
         'FERME_NOT_POSSIBLE_TO_IMPORT_MODEL' => 'Il n\' pas été possible d\'importer le modèle',
+        'FERME_MODEL_FROM_A_NEWER_YESWIKI' => 'Ce wiki utilise une version de YesWiki plus récente que celle de la ferme. Mettez la ferme à jour avant d\'en faire un modèle.',
         'FERME_MODEL_FILES_COPIED' => 'Fichiers copiés depuis le wiki source :',
         'FERME_MODEL_CUSTOM_COPIED' => 'Fichiers copiés depuis le dossier custom du wiki source :',
         'FERME_MODEL_NO_ASSETS' => 'Le wiki source n\'a ni fichiers ni dossier custom à copier.',

@@ -87,6 +87,7 @@ $GLOBALS['translations'] = array_merge(
         'FERME_GRAPHICAL_THEME' => 'Theme',
         'FERME_MODEL_OF_WIKI' => 'Wiki model',
         'FERME_NOT_POSSIBLE_TO_IMPORT_MODEL' => 'The model could not be imported',
+        'FERME_MODEL_FROM_A_NEWER_YESWIKI' => 'This wiki runs a newer YesWiki than the farm. Update the farm before making a model of it.',
         'FERME_NO_WIKIS' => 'No wiki created yet',
         'FERME_PROPOSED_MODEL' => 'Offered when creating a wiki',
         'FERME_REMEMBER_PASSWORD' => 'keep this password: it opens the advanced rights on your wiki, which only work once logged in',
