@@ -63,7 +63,7 @@ class WikiStats
                     'name' => (string)($wakkaConfig['wakka_name'] ?? ''),
                     'description' => mb_substr((string)($wakkaConfig['meta_description'] ?? ''), 0, 300),
                     'users' => $this->countRows($db, $prefix, 'users'),
-                    'forms' => $this->countRows($db, $prefix, 'nature'),
+                    'forms' => $this->countForms($db, $prefix),
                     'entries' => $this->countEntries($db, $prefix),
                     'pages' => $this->countPages($db, $prefix),
                     'disposableUsers' => $this->countDisposableUsers($db, $prefix),
@@ -179,6 +179,19 @@ class WikiStats
     private function countRows(\mysqli $db, string $prefix, string $table): int
     {
         $row = $db->query('SELECT COUNT(*) FROM `' . $this->database->table($prefix, $table) . '`')->fetch_row();
+
+        return (int)($row[0] ?? 0);
+    }
+
+    private function countForms(\mysqli $db, string $prefix): int
+    {
+        if (in_array(WikiDatabase::FORMS_TABLE_BEFORE_PAGES, $this->database->existingTables($db, $prefix), true)) {
+            return $this->countRows($db, $prefix, WikiDatabase::FORMS_TABLE_BEFORE_PAGES);
+        }
+        $row = $db->query(
+            'SELECT COUNT(DISTINCT resource) FROM `' . $this->database->table($prefix, 'triples')
+            . "` WHERE property = 'http://outils-reseaux.org/_vocabulary/type' AND value = 'form'"
+        )->fetch_row();
 
         return (int)($row[0] ?? 0);
     }

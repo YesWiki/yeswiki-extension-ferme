@@ -9,6 +9,22 @@ class WikiCreator
 {
     public const ROBOTS_META = 'noindex,nofollow,max-image-preview:none,noarchive,noimageindex';
     public const ROBOTS_TXT = "User-agent: *\nDisallow: /\n";
+    private const FORMS_TABLE = <<<'SQL'
+        CREATE TABLE IF NOT EXISTS `%s` (
+          `bn_id_nature` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+          `bn_label_nature` varchar(255) DEFAULT NULL,
+          `bn_description` text  DEFAULT NULL,
+          `bn_condition` text DEFAULT NULL,
+          `bn_sem_template` text DEFAULT NULL,
+          `bn_sem_reverse_template` text DEFAULT NULL,
+          `bn_activitypub_enable` tinyint(1) NOT NULL DEFAULT 0,
+          `bn_template` text NOT NULL,
+          `bn_ce_i18n` varchar(5) NOT NULL,
+          `bn_only_one_entry` enum('Y','N') NOT NULL DEFAULT 'N',
+          `bn_only_one_entry_message` text DEFAULT NULL,
+          PRIMARY KEY (`bn_id_nature`)
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci ENGINE=InnoDB
+        SQL;
 
     protected $wiki;
     protected $config;
@@ -389,7 +405,7 @@ class WikiCreator
     private function createWikiDatabase(\mysqli $link, string $prefix, array $replacements, string $model): string
     {
         $notExistingTables = array_filter(
-            WikiRepository::WIKI_TABLES,
+            WikiDatabase::everyTable(),
             function ($tableName) use ($link, $prefix) {
                 return mysqli_num_rows(mysqli_query($link, "SHOW TABLES LIKE '$prefix$tableName'")) === 0;
             }
@@ -404,7 +420,7 @@ class WikiCreator
         try {
             $sqlReport = $this->runSqlFile($link, 'setup/sql/create-tables.sql', $replacements) . '<hr />';
             if ($model !== 'default-content') {
-                $this->addFormColumnsTheModelNames($link, $prefix, $modelFile);
+                $this->createFormsTableOfAnOlderModel($link, $prefix, $modelFile);
             }
             $sqlReport .= $this->runSqlFile($link, $modelFile, $replacements);
         } catch (\Throwable $th) {
@@ -417,15 +433,17 @@ class WikiCreator
         return $sqlReport;
     }
 
-    // Adds the form columns an older model still inserts, so it loads; the wiki's migrations then fold them into the current schema
-    private function addFormColumnsTheModelNames(\mysqli $link, string $prefix, string $modelFile): void
+    // Gives a model saved before forms were pages the table it fills, which the new wiki's migrations turn into pages and drop
+    private function createFormsTableOfAnOlderModel(\mysqli $link, string $prefix, string $modelFile): void
     {
+        $formsTable = WikiDatabase::FORMS_TABLE_BEFORE_PAGES;
         $sql = (string)@file_get_contents($modelFile);
-        if (!preg_match_all('/INSERT INTO `\{\{prefix\}\}nature`\s*\(([^)]*)\)/i', $sql, $inserts)) {
+        if (!preg_match_all('/INSERT INTO `\{\{prefix\}\}' . $formsTable . '`\s*\(([^)]*)\)/i', $sql, $inserts)) {
             return;
         }
+        $table = mysqli_real_escape_string($link, $prefix . $formsTable);
+        mysqli_query($link, sprintf(self::FORMS_TABLE, $table));
         preg_match_all('/`(bn_\w+)`/', implode(',', $inserts[1]), $columns);
-        $table = mysqli_real_escape_string($link, $prefix . 'nature');
         foreach (array_unique($columns[1]) as $column) {
             $exists = mysqli_query($link, "SHOW COLUMNS FROM `$table` LIKE '" . mysqli_real_escape_string($link, $column) . "'");
             if ($exists !== false && mysqli_num_rows($exists) === 0) {

@@ -11,7 +11,10 @@ namespace YesWiki\Ferme\Service;
  */
 class WikiDatabase
 {
-    public const WIKI_TABLES = ['acls', 'links', 'nature', 'pages', 'referrers', 'triples', 'users'];
+    public const WIKI_TABLES = ['acls', 'links', 'pages', 'referrers', 'triples', 'users'];
+
+    /** Where a wiki that has not reached 4.8 keeps its forms. */
+    public const FORMS_TABLE_BEFORE_PAGES = 'nature';
 
     public function connect(array $wakkaConfig): \mysqli
     {
@@ -42,22 +45,30 @@ class WikiDatabase
      */
     public function missingTables(\mysqli $db, string $tablePrefix): array
     {
-        // one SHOW TABLES and a diff: MariaDB refuses a placeholder in SHOW TABLES LIKE ?
-        $existing = [];
-        $result = $db->query('SHOW TABLES');
-        while ($row = $result->fetch_row()) {
-            $existing[] = $row[0];
-        }
-        $result->free();
+        return array_values(array_diff(self::WIKI_TABLES, $this->existingTables($db, $tablePrefix)));
+    }
 
-        $missing = [];
-        foreach (self::WIKI_TABLES as $table) {
-            if (!in_array($tablePrefix . $table, $existing, true)) {
-                $missing[] = $table;
-            }
-        }
+    /**
+     * Which of a YesWiki's tables are there, the forms' one of an older wiki included.
+     *
+     * @return array<int,string>
+     */
+    public function existingTables(\mysqli $db, string $tablePrefix): array
+    {
+        $all = array_column($db->query('SHOW TABLES')->fetch_all(), 0);
 
-        return $missing;
+        return array_values(array_filter(
+            self::everyTable(),
+            fn ($table) => in_array($tablePrefix . $table, $all, true)
+        ));
+    }
+
+    /**
+     * @return array<int,string>
+     */
+    public static function everyTable(): array
+    {
+        return [...self::WIKI_TABLES, self::FORMS_TABLE_BEFORE_PAGES];
     }
 
     /**

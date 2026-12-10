@@ -46,7 +46,6 @@ class WikiStatsTest extends YesWikiTestCase
         $this->db = (new WikiDatabase())->connect($this->wakkaConfig);
         $this->db->query('CREATE TABLE `' . $this->prefix . 'pages` (id int unsigned NOT NULL AUTO_INCREMENT, tag varchar(191) NOT NULL, time datetime NOT NULL, body longtext NOT NULL, user varchar(191) NOT NULL DEFAULT \'\', latest enum(\'Y\',\'N\') NOT NULL DEFAULT \'N\', comment_on varchar(191) NOT NULL DEFAULT \'\', PRIMARY KEY (id)) ENGINE=InnoDB');
         $this->db->query('CREATE TABLE `' . $this->prefix . 'users` (name varchar(191) NOT NULL, email varchar(191) NOT NULL DEFAULT \'\', PRIMARY KEY (name)) ENGINE=InnoDB');
-        $this->db->query('CREATE TABLE `' . $this->prefix . 'nature` (bn_id_nature int unsigned NOT NULL AUTO_INCREMENT, PRIMARY KEY (bn_id_nature)) ENGINE=InnoDB');
         $this->db->query('CREATE TABLE `' . $this->prefix . 'triples` (id int unsigned NOT NULL AUTO_INCREMENT, resource varchar(255) NOT NULL, property varchar(255) NOT NULL, value text NOT NULL, PRIMARY KEY (id)) ENGINE=InnoDB');
     }
 
@@ -279,12 +278,23 @@ class WikiStatsTest extends YesWikiTestCase
         $stats->probe('monwiki');
     }
 
+    public function testTheFormsOfAWikiNotYetOn48AreCountedInTheirTable()
+    {
+        $this->fillWiki();
+        $this->db->query('CREATE TABLE `' . $this->prefix . 'nature` (bn_id_nature int unsigned NOT NULL AUTO_INCREMENT, PRIMARY KEY (bn_id_nature)) ENGINE=InnoDB');
+        $this->db->query('INSERT INTO `' . $this->prefix . 'nature` (bn_id_nature) VALUES (1), (2), (3)');
+
+        $this->assertSame(3, $this->stats()->fromDatabase('monwiki')['forms']);
+    }
+
     private function fillWiki(): void
     {
         foreach (['Alice' => 'alice@example.org', 'Bob' => 'bob@yopmail.com', 'Carole' => 'carole@example.org'] as $name => $email) {
             $this->db->query('INSERT INTO `' . $this->prefix . 'users` (name, email) VALUES ("' . $name . '", "' . $email . '")');
         }
-        $this->db->query('INSERT INTO `' . $this->prefix . 'nature` (bn_id_nature) VALUES (1), (2)');
+        foreach (['agenda', 'annuaire'] as $tag) {
+            $this->insertTriple($tag, 'http://outils-reseaux.org/_vocabulary/type', 'form');
+        }
         foreach (['F1', 'F2', 'F3', 'F4'] as $tag) {
             $this->insertTriple($tag, 'http://outils-reseaux.org/_vocabulary/type', 'fiche_bazar');
         }

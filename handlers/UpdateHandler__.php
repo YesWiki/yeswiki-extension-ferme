@@ -138,13 +138,12 @@ class UpdateHandler__ extends YesWikiHandler
 
     private function checkAndAddForm($output, $formId, $formName, $formDescription, $formTemplate)
     {
-        $dbService = $this->getService(DbService::class);
         $formManager = $this->getService(FormManager::class);
 
         // test if the FARM form exists, if not, install it
         $form = $formManager->getOne($formId);
         if (empty($form)) {
-            $output .= "ℹ️ Adding <em>{$formName}</em> form into <em>{$dbService->prefixTable('nature')}</em> table.<br />";
+            $output .= "ℹ️ Adding the <em>{$formName}</em> form.<br />";
 
             $formManager->create([
                 'bn_id_nature' => $formId,
@@ -159,7 +158,7 @@ class UpdateHandler__ extends YesWikiHandler
 
             $output .= '✅ Done !<br />';
         } else {
-            $output .= "✅ The <em>{$formName}</em> form already exists in the <em>{$dbService->prefixTable('nature')}</em> table.<br />";
+            $output .= "✅ The <em>{$formName}</em> form already exists.<br />";
         }
 
         return $output;

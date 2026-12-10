@@ -331,9 +331,11 @@ class WikiUpdater
     private function dumpDatabase(array $wakkaConfig, string $backupDir): string
     {
         $prefix = $wakkaConfig['table_prefix'] ?? '';
+        $db = $this->database->connect($wakkaConfig);
         $tables = array_map(function ($table) use ($prefix) {
             return $prefix . $table;
-        }, WikiDatabase::WIKI_TABLES);
+        }, $this->database->existingTables($db, $prefix));
+        $db->close();
 
         $host = $wakkaConfig['mysql_host'] ?? 'localhost';
         $port = '';

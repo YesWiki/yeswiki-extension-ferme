@@ -1,11 +1,13 @@
 <?php
 
 use Tamtamchik\SimpleFlash\Flash;
+use YesWiki\Bazar\Service\FormManager;
 use YesWiki\Core\Controller\CsrfTokenController;
 use YesWiki\Core\Service\DbService;
 use YesWiki\Core\YesWikiAction;
 use YesWiki\Ferme\Service\FarmConfig;
 use YesWiki\Ferme\Service\FarmService;
+use YesWiki\Ferme\Service\WikiDatabase;
 
 class GenerateModelAction extends YesWikiAction
 {
@@ -182,31 +184,7 @@ class GenerateModelAction extends YesWikiAction
             $sql .= '# end YesWiki pages' . "\n\n";
         }
 
-        $forms = json_decode(html_entity_decode($data['wiki-import-forms']), 1);
-        if (is_array($forms) && !empty($forms)) {
-            $sql .= '# Bazar forms' . "\n";
-            $tabforms = [];
-            $firstForm = reset($forms);
-            $validColumns = array_values(array_filter(array_keys($firstForm), function ($key) {
-                return strpos($key, 'bn_') === 0
-                    && !in_array($key, self::FORM_COLUMNS_NEVER_COPIED, true)
-                    && $this->dbService->columnExists('nature', $key);
-            }));
-            foreach ($forms as $form) {
-                $values = array_map(function ($col) use ($form) {
-                    $value = $form[$col] ?? '';
-
-                    return "'" . $this->dbService->escape((string)$value) . "'";
-                }, $validColumns);
-                $tabforms[] = '(' . implode(', ', $values) . ')';
-            }
-            $sql .= 'INSERT INTO `{{prefix}}nature` ('
-                . implode(', ', array_map(function ($col) {
-                    return "`$col`";
-                }, $validColumns))
-                . ")\nVALUES\n" . implode(',' . "\n", $tabforms) . ";\n";
-            $sql .= '# end Bazar forms' . "\n\n";
-        }
+        $sql .= $this->formsSql(json_decode(html_entity_decode($data['wiki-import-forms']), 1));
 
         $lists = json_decode(html_entity_decode($data['wiki-import-lists']), 1);
         if (is_array($lists) && !empty($lists)) {
@@ -274,6 +252,59 @@ class GenerateModelAction extends YesWikiAction
         }
 
         return $output;
+    }
+
+    /** The SQL of a model's forms: pages when the source keeps them so, else the table the new wiki's migrations convert. */
+    private function formsSql($forms): string
+    {
+        if (!is_array($forms) || empty($forms)) {
+            return '';
+        }
+        $asPages = array_filter($forms, fn ($form) => !empty($form['tag']));
+        $asRows = array_diff_key($forms, $asPages);
+
+        return "# Bazar forms\n" . $this->formPagesSql($asPages) . $this->formRowsSql($asRows) . "# end Bazar forms\n\n";
+    }
+
+    private function formPagesSql(array $forms): string
+    {
+        if (empty($forms)) {
+            return '';
+        }
+        $formManager = $this->getService(FormManager::class);
+        $pages = $triples = $acls = [];
+        foreach ($forms as $form) {
+            $tag = $this->dbService->escape($form['tag']);
+            $body = $this->dbService->escape($formManager->newPageBody($form));
+            $pages[] = "('$tag',  now(), '$body', '', '{{WikiName}}', '{{WikiName}}', 'Y', 'page', '')";
+            $triples[] = "('$tag', 'http://outils-reseaux.org/_vocabulary/type', 'form')";
+            foreach (['read' => '*', 'write' => '@admins', 'comment' => 'comments-closed'] as $privilege => $list) {
+                $acls[] = "('$tag', '$privilege', '$list')";
+            }
+        }
+
+        return 'INSERT INTO `{{prefix}}pages` (`tag`, `time`, `body`, `body_r`,'
+            . " `owner`, `user`, `latest`, `handler`, `comment_on`) VALUES\n" . implode(",\n", $pages) . ";\n"
+            . "INSERT INTO `{{prefix}}triples` (`resource`, `property`, `value`) VALUES\n" . implode(",\n", $triples) . ";\n"
+            . "INSERT INTO `{{prefix}}acls` (`page_tag`, `privilege`, `list`) VALUES\n" . implode(",\n", $acls) . ";\n";
+    }
+
+    private function formRowsSql(array $forms): string
+    {
+        if (empty($forms)) {
+            return '';
+        }
+        $columns = array_values(array_filter(
+            array_keys(reset($forms)),
+            fn ($key) => preg_match('/^bn_\w+$/', $key) && !in_array($key, self::FORM_COLUMNS_NEVER_COPIED, true)
+        ));
+        $rows = array_map(fn ($form) => '(' . implode(', ', array_map(
+            fn ($column) => "'" . $this->dbService->escape((string)($form[$column] ?? '')) . "'",
+            $columns
+        )) . ')', $forms);
+
+        return 'INSERT INTO `{{prefix}}' . WikiDatabase::FORMS_TABLE_BEFORE_PAGES . '` (`' . implode('`, `', $columns) . "`)\nVALUES\n"
+            . implode(",\n", $rows) . ";\n";
     }
 
     /** Fetch the files and custom folders of the model source, on this server or another. */

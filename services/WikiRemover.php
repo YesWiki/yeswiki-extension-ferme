@@ -175,7 +175,7 @@ class WikiRemover
 
             $tables = array_map(function ($table) use ($prefix) {
                 return '`' . $prefix . $table . '`';
-            }, WikiRepository::WIKI_TABLES);
+            }, WikiDatabase::everyTable());
 
             $this->timed('tables', function () use ($tables) {
                 $this->wiki->Query('DROP TABLE IF EXISTS ' . implode(', ', $tables) . ';');

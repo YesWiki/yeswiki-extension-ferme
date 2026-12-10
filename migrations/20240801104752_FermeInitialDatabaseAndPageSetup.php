@@ -110,7 +110,7 @@ class FermeInitialDatabaseAndPageSetup extends YesWikiMigration
 
         // test if the FARM form exists, if not, install it
         $form = $formManager->getOne($formId);
-        $output .= "Adding {$formName} form into {$this->dbService->prefixTable('nature')} table. ";
+        $output .= "Adding the {$formName} form. ";
         if (empty($form)) {
             $formManager->create([
                 'bn_id_nature' => $formId,
