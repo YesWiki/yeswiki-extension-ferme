@@ -112,6 +112,8 @@ class InstanceLifecycleTest extends FarmTestCase
             $this->service(WikiCreator::class)->createFromEntry($this->entry('broken'), 'bf_dossier-wiki');
             $this->fail('an install that fails is reported');
         } catch (WikiCreationException $refused) {
+            $this->assertSame(_t('FERME_CREATION_FAILED'), $refused->getMessage(), 'the visitor reads a sentence, not the console');
+            $this->assertNotNull($refused->getPrevious(), 'the technical detail stays for the admins');
             $this->assertDirectoryDoesNotExist($this->scratch . '/wikis/broken', 'the half-made Instance is taken away');
         }
     }

@@ -380,6 +380,17 @@
   margin-top: var(--yw-space-sm-y);
 }
 
+.ferme-form__detail {
+  margin-top: var(--yw-space-sm-y);
+  font-size: 0.9em;
+}
+
+.ferme-form__detail pre {
+  white-space: pre-wrap;
+  max-height: 20rem;
+  overflow: auto;
+}
+
 .ferme-form__hint {
   color: var(--yw-danger-text);
   font-size: 0.9em;

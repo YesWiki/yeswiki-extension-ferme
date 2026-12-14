@@ -129,7 +129,7 @@ class LifetimeSweeper
                 return null;
             }
             $report = $work();
-            $this->locks->stamp(self::LAST_RUN);
+            $this->locks->stampAt(self::LAST_RUN, time());
 
             return $report;
         } finally {

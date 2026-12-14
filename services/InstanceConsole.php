@@ -18,7 +18,7 @@ class InstanceConsole
     public const TIMEOUT = 1800;
     public const MIGRATING = 'YESWIKI_FERME_MIGRATING';
     public const TASK_SCRIPT = 'bin/instance-task.php';
-    private const SECRETS = ['DB_ADMIN_USER', 'DB_ADMIN_PASSWORD', 'S3_ADMIN_KEY', 'S3_ADMIN_SECRET', 'YESWIKI_USER_PASSWORD', 'REMOTE_ADMIN_PASSWORD', 'YESWIKI_INSTANCE_DIR'];
+    private const SECRETS = ['SYMFONY_DOTENV_VARS', 'DB_ADMIN_USER', 'DB_ADMIN_PASSWORD', 'S3_ADMIN_KEY', 'S3_ADMIN_SECRET', 'YESWIKI_USER_PASSWORD', 'REMOTE_ADMIN_PASSWORD', 'YESWIKI_INSTANCE_DIR'];
 
     /** Make the Instance folder with core's own `core:create-instance`. */
     public function createInstance(string $wikiDir): void

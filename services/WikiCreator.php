@@ -5,7 +5,9 @@ namespace YesWiki\Ferme\Service;
 use YesWiki\Admin\Command\DestroyCommand;
 use YesWiki\Admin\Service\DatabaseProvisioner;
 use YesWiki\Ferme\Exception\WikiCreationException;
+use YesWiki\Files\Service\LocalFiles;
 use YesWiki\Identity\Service\UserManager;
+use YesWiki\Kernel\Service\EnvFile;
 use YesWiki\Kernel\Service\UrlFormatter;
 
 /** Creates a wiki of the farm: a new Instance of the shared Program, made by core's create-instance and installed by core's installer. */
@@ -72,6 +74,9 @@ class WikiCreator
             $installed = false;
             $db = $this->config->databaseFor($folder);
             try {
+                if ($this->prefixTaken($db, $dir)) {
+                    throw new WikiCreationException(_t('FERME_ADDRESS_TAKEN', ['url' => $this->config->wikiUrl($folder)]), $fieldName);
+                }
                 $this->console->createInstance($dir);
                 $archive = $model === FarmConfig::BLANK_MODEL ? '' : $this->models->placeInto($model, $dir);
                 $this->install($dir, $folder, $db, $entry, $admin, $archive);
@@ -84,8 +89,12 @@ class WikiCreator
                 $this->enableExtensions($dir);
             } catch (\Throwable $failed) {
                 $this->undo($dir, $db, $installed);
+                if ($failed instanceof WikiCreationException) {
+                    throw $failed;
+                }
+                error_log('ferme: ' . $folder . ': ' . $failed->getMessage());
 
-                throw $failed instanceof WikiCreationException ? $failed : new WikiCreationException(_t('FERME_CREATION_FAILED') . ' ' . $failed->getMessage(), null, $failed);
+                throw new WikiCreationException(_t('FERME_CREATION_FAILED'), null, $failed);
             }
 
             $this->applyOptions($dir, $options);
@@ -98,6 +107,28 @@ class WikiCreator
         }
 
         return $dir;
+    }
+
+    /**
+     * Whether tables under the new wiki's prefix already sit in the database the farm shares with its wikis.
+     *
+     * @param array{driver: string, host: string, port: string, database: string, user: string, password: string, prefix: string, provision: bool} $db
+     */
+    private function prefixTaken(array $db, string $dir): bool
+    {
+        if ($db['provision'] || $db['driver'] === 'sqlite') {
+            return false;
+        }
+        $connection = $this->database->connect([
+            'db_driver' => $db['driver'],
+            'db_host' => $db['host'],
+            'db_port' => $db['port'],
+            'db_database' => $db['database'],
+            'db_user' => $db['user'],
+            'db_password' => $db['password'],
+        ], $dir);
+
+        return $this->database->ownTables($connection, $db['prefix']) !== [];
     }
 
     /**
@@ -219,6 +250,18 @@ class WikiCreator
         }
 
         $this->console->mustRun($dir, $arguments, $env);
+        if ($db['driver'] !== 'sqlite') {
+            $this->keepDatabasePassword($dir, $db['password']);
+        }
+    }
+
+    /** core:install leaves out of private/.env a password the environment gave it, and the farm gives it that way to keep it off the command line. */
+    private function keepDatabasePassword(string $dir, string $password): void
+    {
+        $envFile = new EnvFile(new LocalFiles(), $dir);
+        if (!$envFile->store(['db_password' => $password])) {
+            throw new \RuntimeException('could not write the database password to ' . $envFile->path());
+        }
     }
 
     /**

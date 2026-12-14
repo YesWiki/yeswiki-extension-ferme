@@ -18,8 +18,14 @@
           <input type="text" class="yw-input{% if blamed == field.name %} ferme-input--error{% endif %}" id="{{ field.name }}" name="{{ field.name }}" maxlength="50" required pattern="[a-zA-Z0-9_\-]+" value="{{ addressValue }}" placeholder="{{ _t('FERME_SITE_NAME') }}" data-ferme-slug autocomplete="off">
         {% endif %}
       </div>
-      {% if error and (blamed is null or blamed == field.name) %}
+      {% if error and blamed == field.name %}
         <p class="yw-alert yw-alert--danger ferme-form__error">{{ icon('alert-triangle') }} {{ error }}</p>
+      {% endif %}
+      {% if error and detail %}
+        <details class="ferme-form__detail">
+          <summary>{{ _t('FERME_CREATION_FAILED_DETAIL') }}</summary>
+          <pre>{{ detail }}</pre>
+        </details>
       {% endif %}
     </div>
   </div>

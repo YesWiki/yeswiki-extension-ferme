@@ -24,7 +24,7 @@ class YesWikiField extends BazarField
 
     protected string $emailField;
 
-    /** @var array{message?: string, field?: string|null} */
+    /** @var array{message?: string, field?: string|null, detail?: string|null} */
     private static array $refused = [];
 
     public function __construct(array $values, ContainerInterface $services)
@@ -56,6 +56,7 @@ class YesWikiField extends BazarField
             'addressValue' => $blamed === $this->propertyName ? '' : $value,
             'error' => $error,
             'blamed' => $blamed,
+            'detail' => $this->getService(AclService::class)->isAdmin() ? (self::$refused['detail'] ?? null) : null,
             'posted' => $posted,
             'rootUrl' => $config->rootUrl(),
             'adminUsername' => $config->text('yeswiki-farm-default-WikiAdmin'),
@@ -105,13 +106,14 @@ class YesWikiField extends BazarField
                     $this->getService(FlashMessageService::class)->setMessage($warning);
                 }
             } catch (WikiCreationException $refused) {
-                self::$refused = ['message' => $refused->getMessage(), 'field' => $refused->getBlamedField()];
+                self::$refused = ['message' => $refused->getMessage(), 'field' => $refused->getBlamedField(), 'detail' => $refused->getPrevious()?->getMessage()];
 
                 throw $refused;
             } catch (\Throwable $failed) {
-                self::$refused = ['message' => $failed->getMessage(), 'field' => null];
+                error_log('ferme: ' . $failed->getMessage());
+                self::$refused = ['message' => _t('FERME_CREATION_FAILED'), 'field' => null, 'detail' => $failed->getMessage()];
 
-                throw new WikiCreationException($failed->getMessage(), null, $failed);
+                throw new WikiCreationException(_t('FERME_CREATION_FAILED'), null, $failed);
             }
         } elseif (!$isNew && $value === '') {
             $value = (string)($entry[$this->propertyName . '-previous'] ?? '');
