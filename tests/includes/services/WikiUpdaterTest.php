@@ -12,6 +12,7 @@ use YesWiki\Ferme\Service\FarmConfig;
 use YesWiki\Ferme\Service\FileSystem;
 use YesWiki\Ferme\Service\FolderLock;
 use YesWiki\Ferme\Service\StatsRefresher;
+use YesWiki\Ferme\Service\SymlinkProbe;
 use YesWiki\Ferme\Service\WikiConfigEditor;
 use YesWiki\Ferme\Service\WikiDatabase;
 use YesWiki\Ferme\Service\WikiHibernator;
@@ -259,6 +260,22 @@ class WikiUpdaterTest extends YesWikiTestCase
         $this->assertSame('uptodate', $report['status']);
     }
 
+    public function testLinksTheServerRefusesAreReplacedByCopies()
+    {
+        (new FileSystem())->remove($this->wikiDir . '/includes');
+        symlink($this->master . '/includes', $this->wikiDir . '/includes');
+        $this->wikiApp->config['yeswiki_symlinked_files'] = ['includes'];
+        $probe = $this->createStub(SymlinkProbe::class);
+        $probe->method('linkable')->willReturn([]);
+
+        $report = $this->updater(null, $probe)->update($this->wikiDir, ['backup' => false, 'sourceDir' => $this->master]);
+
+        $this->assertFalse(is_link($this->wikiDir . '/includes'));
+        $this->assertFileExists($this->wikiDir . '/includes/constants.php');
+        $this->assertFileExists($this->master . '/includes/constants.php');
+        $this->assertContains(_t('FERME_SYMLINK_REFUSED'), $report['messages']);
+    }
+
     private function extension(string $root, string $name, ?string $release = null): void
     {
         mkdir($root . '/tools/' . $name, 0777, true);
@@ -267,7 +284,7 @@ class WikiUpdaterTest extends YesWikiTestCase
         }
     }
 
-    private function updater(?ExtensionVersions $versions = null): WikiUpdater
+    private function updater(?ExtensionVersions $versions = null, ?SymlinkProbe $probe = null): WikiUpdater
     {
         $lock = new FolderLock();
         $lock->useDirectory($this->tmp . '/locks');
@@ -288,7 +305,8 @@ class WikiUpdaterTest extends YesWikiTestCase
             $versions ?? $this->createStub(ExtensionVersions::class),
             $lock,
             $hibernator,
-            $this->createStub(StatsRefresher::class)
+            $this->createStub(StatsRefresher::class),
+            $probe ?? $this->createStub(SymlinkProbe::class)
         );
     }
 

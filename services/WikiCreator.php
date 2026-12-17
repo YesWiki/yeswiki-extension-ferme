@@ -33,6 +33,7 @@ class WikiCreator
     protected $mattermost;
     protected $lock;
     protected $welcome;
+    protected $probe;
 
     public function __construct(
         Wiki $wiki,
@@ -41,7 +42,8 @@ class WikiCreator
         Yeswicli $yeswicli,
         MattermostNotifier $mattermost,
         FolderLock $lock,
-        WelcomeMailer $welcome
+        WelcomeMailer $welcome,
+        SymlinkProbe $probe
     ) {
         $this->wiki = $wiki;
         $this->config = $config;
@@ -50,6 +52,7 @@ class WikiCreator
         $this->mattermost = $mattermost;
         $this->lock = $lock;
         $this->welcome = $welcome;
+        $this->probe = $probe;
     }
 
     public function createFromEntry(array $entry, string $fieldName, string $theme = '0', string $model = 'default-content'): void
@@ -208,7 +211,7 @@ class WikiCreator
 
     private function copyWikiFiles(string $srcfolder, string $destfolder): void
     {
-        $symlinked = $this->wiki->config['yeswiki_symlinked_files'];
+        $symlinked = $this->probe->linkable($srcfolder);
 
         $this->makeDir($destfolder);
         foreach ($this->wiki->config['yeswiki_empty_folders'] as $folder) {

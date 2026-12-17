@@ -32,8 +32,9 @@ class WikiSymlinker
     private $hibernator;
     private $refresher;
     private $editor;
+    private $probe;
 
-    public function __construct(\YesWiki\Wiki $wiki, FarmConfig $config, FileSystem $files, FolderLock $lock, WikiHibernator $hibernator, StatsRefresher $refresher, WikiConfigEditor $editor)
+    public function __construct(\YesWiki\Wiki $wiki, FarmConfig $config, FileSystem $files, FolderLock $lock, WikiHibernator $hibernator, StatsRefresher $refresher, WikiConfigEditor $editor, SymlinkProbe $probe)
     {
         $this->wiki = $wiki;
         $this->config = $config;
@@ -42,6 +43,7 @@ class WikiSymlinker
         $this->hibernator = $hibernator;
         $this->refresher = $refresher;
         $this->editor = $editor;
+        $this->probe = $probe;
     }
 
     /**
@@ -102,6 +104,10 @@ class WikiSymlinker
 
         if ($wikiDir === $source) {
             throw new \RuntimeException(_t('FERME_CLI_MASTER_EXCLUDED'));
+        }
+
+        if ($way === 'link' && $this->probe->refuses($source)) {
+            throw new \RuntimeException(_t('FERME_SYMLINK_REFUSED'));
         }
 
         if (!$dryRun) {

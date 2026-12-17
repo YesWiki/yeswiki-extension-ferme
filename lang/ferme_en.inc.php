@@ -550,6 +550,7 @@ $GLOBALS['translations'] = array_merge(
         'FERME_CLI_CLEAN_STRIPPED' => 'Pages cleaned',
         'FERME_LOCK_SYMLINK' => 'putting symbolic links in place',
         'FERME_SYMLINK_FAILED' => 'Cannot create the link:',
+        'FERME_SYMLINK_REFUSED' => 'The web server refuses symbolic links: the files are copied into each wiki. To share them, allow FollowSymLinks.',
         'FERME_SYMLINK_SAME' => 'same as the master',
         'FERME_SYMLINK_DIFFERENT' => 'differs from the master, left alone',
         'FERME_SYMLINK_ABSENT' => 'missing from the wiki',

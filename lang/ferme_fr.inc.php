@@ -527,6 +527,7 @@ $GLOBALS['translations'] = array_merge(
         'FERME_CLI_CLEAN_STRIPPED' => 'Pages nettoyées',
         'FERME_LOCK_SYMLINK' => 'pose des liens symboliques',
         'FERME_SYMLINK_FAILED' => 'Création du lien impossible :',
+        'FERME_SYMLINK_REFUSED' => 'Le serveur web refuse les liens symboliques : les fichiers sont copiés dans chaque wiki. Pour les partager, autorisez FollowSymLinks.',
         'FERME_SYMLINK_SAME' => 'identique au maître',
         'FERME_SYMLINK_DIFFERENT' => 'diffère du maître, laissé tel quel',
         'FERME_SYMLINK_ABSENT' => 'absent du wiki',

@@ -9,6 +9,7 @@ use YesWiki\Ferme\Service\FarmConfig;
 use YesWiki\Ferme\Service\FileSystem;
 use YesWiki\Ferme\Service\FolderLock;
 use YesWiki\Ferme\Service\StatsRefresher;
+use YesWiki\Ferme\Service\SymlinkProbe;
 use YesWiki\Ferme\Service\WikiConfigEditor;
 use YesWiki\Ferme\Service\WikiHibernator;
 use YesWiki\Ferme\Service\WikiSymlinker;
@@ -220,7 +221,22 @@ class WikiSymlinkerTest extends YesWikiTestCase
         );
     }
 
-    private function linker(): WikiSymlinker
+    public function testNothingIsLinkedWhenTheServerRefusesLinks()
+    {
+        $probe = $this->createStub(SymlinkProbe::class);
+        $probe->method('refuses')->willReturn(true);
+
+        try {
+            $this->linker($probe)->link($this->wikiDir, false);
+            $this->fail('the links were created');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame(_t('FERME_SYMLINK_REFUSED'), $exception->getMessage());
+        }
+
+        $this->assertFalse(is_link($this->wikiDir . '/javascripts'));
+    }
+
+    private function linker(?SymlinkProbe $probe = null): WikiSymlinker
     {
         $lock = new FolderLock();
         $lock->useDirectory($this->tmp . '/locks');
@@ -231,7 +247,7 @@ class WikiSymlinkerTest extends YesWikiTestCase
             $this->wikiApp->services->get(ConfigurationService::class)
         );
 
-        return new WikiSymlinker($this->wikiApp, $this->createStub(FarmConfig::class), new FileSystem(), $lock, $this->createStub(WikiHibernator::class), $this->createStub(StatsRefresher::class), $editor);
+        return new WikiSymlinker($this->wikiApp, $this->createStub(FarmConfig::class), new FileSystem(), $lock, $this->createStub(WikiHibernator::class), $this->createStub(StatsRefresher::class), $editor, $probe ?? $this->createStub(SymlinkProbe::class));
     }
 
     private function writeStatus(string $status): void

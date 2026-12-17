@@ -175,7 +175,11 @@ Les wikis existants restent permanents.
 'yeswiki_symlinked_files' => ['javascripts', 'vendor', 'styles', 'includes', 'lang', 'tools/bazar'],
 ```
 
-Les wikis créés partagent ce code avec la ferme au lieu de le copier. `[]` pour tout copier. `ferme:symlink` fait de même sur les wikis existants.
+Les wikis créés partagent ce code avec la ferme au lieu de le copier. `[]` pour tout copier.
+
+Avant de créer des liens, la ferme demande au serveur web un fichier placé derrière un lien. S'il répond 403 ou 404, elle copie les fichiers. Sous Apache, `Options +FollowSymLinks` autorise les liens. Après un changement de réglage, `ferme:update --force` remplace les liens par des copies, ou l'inverse.
+
+`ferme:symlink` crée les liens sur les wikis existants, et s'arrête si le serveur les refuse.
 
 ## Commandes
 

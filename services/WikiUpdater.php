@@ -24,6 +24,7 @@ class WikiUpdater
     protected $lock;
     protected $hibernator;
     protected $refresher;
+    protected $probe;
 
     public function __construct(
         Wiki $wiki,
@@ -35,7 +36,8 @@ class WikiUpdater
         ExtensionVersions $extensions,
         FolderLock $lock,
         WikiHibernator $hibernator,
-        StatsRefresher $refresher
+        StatsRefresher $refresher,
+        SymlinkProbe $probe
     ) {
         $this->wiki = $wiki;
         $this->config = $config;
@@ -47,6 +49,7 @@ class WikiUpdater
         $this->lock = $lock;
         $this->hibernator = $hibernator;
         $this->refresher = $refresher;
+        $this->probe = $probe;
     }
 
     // brings one wiki to the state of the source tree: core files, lent folders as symlinks, extensions and migrations
@@ -69,8 +72,11 @@ class WikiUpdater
         return $this->lock->during($wikiDir, _t('FERME_LOCK_UPDATE'), function () use ($wikiDir, $sourceDir, $backup, $dryRun, $migrateOnly, $options) {
             $messages = [];
             $wakkaConfig = $this->editor->load($wikiDir);
-            $replace = $migrateOnly ? [] : $this->entriesToReplace();
-            $symlink = $migrateOnly ? [] : $this->symlinkedEntries();
+            $symlink = $migrateOnly ? [] : $this->probe->linkable($sourceDir);
+            $replace = $migrateOnly ? [] : $this->entriesToReplace($symlink);
+            if (!$migrateOnly && count($symlink) < count($this->symlinkedEntries())) {
+                $messages[] = _t('FERME_SYMLINK_REFUSED');
+            }
             $extras = $this->extraExtensions($sourceDir, $wikiDir);
             [$version, $release] = $this->sourceVersion($sourceDir);
             $sameVersion = strtolower((string)($wakkaConfig['yeswiki_version'] ?? '')) === strtolower($version);
@@ -79,7 +85,7 @@ class WikiUpdater
             $unpublished = $skipExtensions ? [] : $this->extensions->unpublished($extras, $version);
 
             if ($dryRun) {
-                return ['status' => 'updated', 'messages' => $this->plan($wikiDir, $sourceDir, $replace, $symlink, $toUpgrade, $unpublished, $backup, $migrateOnly)];
+                return ['status' => 'updated', 'messages' => array_merge($messages, $this->plan($wikiDir, $sourceDir, $replace, $symlink, $toUpgrade, $unpublished, $backup, $migrateOnly))];
             }
 
             foreach ($unpublished as $extension) {
@@ -246,10 +252,8 @@ class WikiUpdater
     }
 
     // returns the files of yeswiki_files and the farm extra tools, minus what is symlinked
-    private function entriesToReplace(): array
+    private function entriesToReplace(array $symlinked): array
     {
-        $symlinked = $this->symlinkedEntries();
-
         $entries = $this->wiki->config['yeswiki_files'] ?? [];
         foreach ($this->wiki->config['yeswiki-farm-extra-tools'] ?? [] as $tool) {
             $entries[] = 'tools/' . $tool;
@@ -269,7 +273,7 @@ class WikiUpdater
     // returns the extensions the wiki owns: real folders the farm neither lends nor copies, that are not a core tool without a release on both sides
     private function extraExtensions(string $sourceDir, string $wikiDir): array
     {
-        $managed = array_merge($this->entriesToReplace(), $this->symlinkedEntries());
+        $managed = array_merge($this->entriesToReplace([]), $this->symlinkedEntries());
         $extras = [];
         foreach (glob($wikiDir . '/tools/*', GLOB_ONLYDIR) ?: [] as $dir) {
             $name = basename($dir);
