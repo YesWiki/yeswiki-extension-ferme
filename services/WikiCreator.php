@@ -279,7 +279,7 @@ class WikiCreator
     private function linkOrFail(string $source, string $dest): void
     {
         $this->makeDir(dirname($dest));
-        if (is_link($dest) || symlink($source, $dest)) {
+        if (is_link($dest) || $this->files->link($source, $dest)) {
             return;
         }
 

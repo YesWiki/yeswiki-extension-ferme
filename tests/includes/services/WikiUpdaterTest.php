@@ -276,6 +276,18 @@ class WikiUpdaterTest extends YesWikiTestCase
         $this->assertContains(_t('FERME_SYMLINK_REFUSED'), $report['messages']);
     }
 
+    public function testWhatTheFarmLendsIsLinkedByARelativePath()
+    {
+        $this->wikiApp->config['yeswiki_symlinked_files'] = ['includes'];
+        $probe = $this->createStub(SymlinkProbe::class);
+        $probe->method('linkable')->willReturn(['includes']);
+
+        $this->updater(null, $probe)->update($this->wikiDir, ['backup' => false, 'sourceDir' => $this->master]);
+
+        $this->assertSame('../includes', readlink($this->wikiDir . '/includes'));
+        $this->assertFileExists($this->wikiDir . '/includes/constants.php');
+    }
+
     private function extension(string $root, string $name, ?string $release = null): void
     {
         mkdir($root . '/tools/' . $name, 0777, true);

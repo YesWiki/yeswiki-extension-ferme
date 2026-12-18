@@ -51,7 +51,7 @@ class WikiCreatorFilesTest extends YesWikiTestCase
 
         $this->assertTrue(is_link($this->destination . 'tools/aceditor'), 'emprunté à la ferme');
         $this->assertTrue(is_link($this->destination . 'themes/margot'), 'le dossier themes n\'existait pas non plus');
-        $this->assertSame($this->source . 'tools/aceditor', readlink($this->destination . 'tools/aceditor'));
+        $this->assertSame('../../source/tools/aceditor', readlink($this->destination . 'tools/aceditor'));
         $this->assertFalse(is_link($this->destination . 'tools/README.md'));
         $this->assertDirectoryExists($this->destination . 'cache');
     }
@@ -99,7 +99,7 @@ class WikiCreatorFilesTest extends YesWikiTestCase
     {
         $this->copyFiles([]);
 
-        $this->assertSame($this->source . 'tools/ferme/client', readlink($this->destination . 'tools/ferme-client'));
+        $this->assertSame('../../source/tools/ferme/client', readlink($this->destination . 'tools/ferme-client'));
         $this->assertDirectoryDoesNotExist($this->destination . 'tools/ferme');
     }
 

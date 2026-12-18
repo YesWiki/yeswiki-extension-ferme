@@ -13,6 +13,7 @@ require_once 'tests/YesWikiTestCase.php';
 #[CoversMethod(FileSystem::class, 'failedFiles')]
 #[CoversMethod(FileSystem::class, 'failures')]
 #[CoversMethod(FileSystem::class, 'failureSummary')]
+#[CoversMethod(FileSystem::class, 'link')]
 class FileSystemTest extends YesWikiTestCase
 {
     private string $tmp;
@@ -122,5 +123,24 @@ class FileSystemTest extends YesWikiTestCase
         $this->assertSame(FileSystem::FAILURES_KEPT, count($this->files->failures()));
         $this->assertGreaterThan(FileSystem::FAILURES_KEPT, $this->files->failedFiles());
         $this->assertStringEndsWith('…', $this->files->failureSummary());
+    }
+
+    public function testALinkReachesItsTargetByAPathRelativeToItsOwnFolder()
+    {
+        mkdir($this->tmp . '/wiki/tools', 0777, true);
+
+        $this->assertTrue($this->files->link($this->tmp . '/source/tools/bazar', $this->tmp . '/wiki/tools/bazar'));
+
+        $this->assertSame('../../source/tools/bazar', readlink($this->tmp . '/wiki/tools/bazar'));
+        $this->assertFileExists($this->tmp . '/wiki/tools/bazar/bazar.php');
+    }
+
+    public function testALinkBesideItsTargetIsOneStepUp()
+    {
+        mkdir($this->tmp . '/source/monwiki');
+
+        $this->assertTrue($this->files->link($this->tmp . '/source/tools', $this->tmp . '/source/monwiki/tools'));
+
+        $this->assertSame('../tools', readlink($this->tmp . '/source/monwiki/tools'));
     }
 }

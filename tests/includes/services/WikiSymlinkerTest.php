@@ -146,7 +146,8 @@ class WikiSymlinkerTest extends YesWikiTestCase
         $this->assertSame(3, $report['linked'], 'javascripts, tools/bazar et le garde-fou');
         $this->assertTrue(is_link($this->wikiDir . '/javascripts'));
         $this->assertTrue(is_link($this->wikiDir . '/tools/bazar'));
-        $this->assertSame($this->master . '/tools/ferme/client', readlink($this->wikiDir . '/' . WikiSymlinker::GUARD_LINK));
+        $this->assertSame('../../tools/ferme/client', readlink($this->wikiDir . '/' . WikiSymlinker::GUARD_LINK));
+        $this->assertSame('../javascripts', readlink($this->wikiDir . '/javascripts'));
         $this->assertSame('deux', file_get_contents($this->wikiDir . '/javascripts/vendor/lib.js'), 'le wiki lit bien les fichiers du maître');
         $this->assertFalse(is_link($this->wikiDir . '/custom'), 'ce qui est au wiki reste au wiki');
         $this->assertSame('body{}', file_get_contents($this->wikiDir . '/custom/custom.css'));

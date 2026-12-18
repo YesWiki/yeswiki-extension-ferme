@@ -18,8 +18,6 @@ class FileSystem
             while (false !== ($file = readdir($dir))) {
                 if (($file != '.') && ($file != '..')) {
                     $full = $src . '/' . $file;
-                    // a symlink to a directory is a directory to is_dir(), and
-                    // recursing into one empties whatever it points at
                     if (is_link($full)) {
                         unlink($full);
                     } elseif (is_dir($full)) {
@@ -32,6 +30,37 @@ class FileSystem
             closedir($dir);
             rmdir($src);
         }
+    }
+
+    /**
+     * Link $link to $target by a path relative to the link's folder: some hosts serve a
+     * relative link and refuse an absolute one.
+     */
+    public function link(string $target, string $link): bool
+    {
+        $from = self::segments(self::resolvedParent(dirname($link) . '/.'));
+        $to = self::segments(self::resolvedParent($target));
+        $common = 0;
+        while ($common < count($from) && $common < count($to) && $from[$common] === $to[$common]) {
+            $common++;
+        }
+        $relative = str_repeat('../', count($from) - $common) . implode('/', array_slice($to, $common));
+
+        return symlink($relative === '' ? '.' : $relative, $link);
+    }
+
+    /** The path with its folder resolved and its last name kept, so a link is never followed through. */
+    private static function resolvedParent(string $path): string
+    {
+        $parent = realpath(dirname($path));
+
+        return ($parent === false ? dirname($path) : $parent) . '/' . basename($path);
+    }
+
+    /** @return array<int,string> */
+    private static function segments(string $path): array
+    {
+        return array_values(array_filter(explode('/', $path), fn (string $part) => $part !== '' && $part !== '.'));
     }
 
     /**

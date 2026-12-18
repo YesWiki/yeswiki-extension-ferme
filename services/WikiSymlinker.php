@@ -193,7 +193,7 @@ class WikiSymlinker
         if (!is_dir(dirname($to)) && !mkdir(dirname($to), 0755, true) && !is_dir(dirname($to))) {
             throw new \RuntimeException(_t('FERME_CLI_CANNOT_CREATE_DIR') . ' ' . dirname($to));
         }
-        if (!symlink($from, $to)) {
+        if (!$this->files->link($from, $to)) {
             throw new \RuntimeException(_t('FERME_SYMLINK_FAILED') . ' ' . $to);
         }
     }

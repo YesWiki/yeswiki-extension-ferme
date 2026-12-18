@@ -78,7 +78,7 @@ class SymlinkProbe
 
         try {
             if (@file_put_contents($dir . DIRECTORY_SEPARATOR . self::CONTROL, "/* probe */\n") === false
-                || !@symlink($lent, $dir . DIRECTORY_SEPARATOR . self::LENT_FOLDER)) {
+                || !@$this->files->link($lent, $dir . DIRECTORY_SEPARATOR . self::LENT_FOLDER)) {
                 return false;
             }
 

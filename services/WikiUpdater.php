@@ -140,7 +140,7 @@ class WikiUpdater
             }
             foreach ($symlink as $entry) {
                 $this->displace($wikiDir, $entry, $backupDir);
-                symlink($sourceDir . DIRECTORY_SEPARATOR . $entry, $wikiDir . DIRECTORY_SEPARATOR . $entry);
+                $this->files->link($sourceDir . DIRECTORY_SEPARATOR . $entry, $wikiDir . DIRECTORY_SEPARATOR . $entry);
             }
             if (!$migrateOnly) {
                 $messages[] = _t('FERME_CLI_FILES_REPLACED') . ' ' . ($copied + count($symlink));
