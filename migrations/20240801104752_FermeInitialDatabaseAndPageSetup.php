@@ -23,6 +23,7 @@ class FermeInitialDatabaseAndPageSetup extends YesWikiMigration
     {
         $farmId = $this->farmId();
         $this->createList('ListeOuiNon');
+        $this->createList('ListeAccord');
         $this->createForm($farmId);
         $this->createMenu('MenuFerme');
         foreach (self::PAGES as $tag) {

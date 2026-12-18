@@ -34,6 +34,9 @@ class MigrationTest extends FarmTestCase
         $this->assertStringNotContainsString('{UtilisationDonnees}', (string)json_encode($template), 'the links of the form point at this wiki');
         $this->assertSame('list', $rows['ListeOuiNon']['type'] ?? null);
         $this->assertSame(['oui', 'non'], array_column((array)($this->body($rows, 'ListeOuiNon')['nodes'] ?? []), 'id'));
+        $this->assertSame(['oui'], array_column((array)($this->body($rows, 'ListeAccord')['nodes'] ?? []), 'id'));
+        $consent = array_values(array_filter(is_array($template) ? $template : [], static fn ($field): bool => is_array($field) && ($field['name'] ?? '') === 'bf_accord'));
+        $this->assertSame(['checkbox', 'ListeAccord', '1'], [$consent[0]['type'] ?? null, $consent[0]['linked_object'] ?? null, $consent[0]['required'] ?? null], 'consent is a required box to tick');
         $this->assertSame('menu', $rows['MenuFerme']['type'] ?? null);
         foreach (['AdminWikis' => '{{adminwikis}}', 'AjouterWiki' => 'id="1100"', 'ModelesWiki' => '{{generatemodel}}'] as $tag => $call) {
             $this->assertSame('page', $rows[$tag]['type'] ?? null, $tag);
@@ -46,6 +49,53 @@ class MigrationTest extends FarmTestCase
         $this->assertStringNotContainsString('FermeInitialDatabaseAndPageSetup', $again);
         $this->assertSame($before, count($this->revisions($dir)), 'no revision written the second time');
         $this->assertSame(1, substr_count((string)json_encode($this->body($this->rows($dir), 'MenuAccesRapide')), 'AdminWikis'));
+    }
+
+    public function testAFarmInstalledWithAYesOrNoConsentGetsTheBoxToTick(): void
+    {
+        $console = $this->service(InstanceConsole::class);
+        $dir = $this->scratch . '/wikis/older';
+        $console->createInstance($dir);
+        $console->mustRun($dir, ['core:install', '--driver=sqlite', '--table-prefix=yeswiki_', '--base-url=http://older.test/?', '--root-page=PagePrincipale', '--wiki-name=Older', '--language=fr', '--admin-name=WikiAdmin', '--admin-email=older@example.tld'], ['ADMIN_PASSWORD' => 'OlderPassword1']);
+        $console->mustRun($dir, ['extension:enable', 'ferme']);
+        $console->mustRun($dir, ['migrate']);
+        $db = new \PDO('sqlite:' . $dir . '/private/yeswiki.db');
+        $form = $db->query("SELECT id, body FROM yeswiki_pages WHERE latest = 'Y' AND type = 'form' AND body LIKE '%bf_accord%'")->fetch(\PDO::FETCH_ASSOC);
+        $body = json_decode((string)$form['body'], true);
+        foreach ($body['template'] as $index => $field) {
+            if (($field['name'] ?? '') === 'bf_accord') {
+                $body['template'][$index] = ['type' => 'radio', 'linked_object' => 'ListeOuiNon'] + $field;
+            }
+        }
+        $db->prepare('UPDATE yeswiki_pages SET body = ? WHERE id = ?')->execute([json_encode($body), $form['id']]);
+        $db->exec("DELETE FROM yeswiki_triples WHERE resource LIKE '%FermeConsentCheckbox%'");
+        $db = null;
+
+        $output = $console->mustRun($dir, ['migrate']);
+
+        $this->assertStringContainsString('the consent of the farm form is a box to tick', $output);
+        $template = $this->body($this->rows($dir), 'form:1100')['template'] ?? [];
+        $consent = array_values(array_filter(is_array($template) ? $template : [], static fn ($field): bool => is_array($field) && ($field['name'] ?? '') === 'bf_accord'));
+        $this->assertSame(['checkbox', 'ListeAccord'], [$consent[0]['type'] ?? null, $consent[0]['linked_object'] ?? null]);
+        $this->assertCount(1, $consent);
+    }
+
+    public function testAYesOrNoConsentBecomesARequiredBoxToTickAndNothingElseMoves(): void
+    {
+        require_once __DIR__ . '/../../migrations/20261218170000_FermeConsentCheckbox.php';
+        $form = ['id' => '1100', 'template' => [
+            ['type' => 'text', 'name' => 'bf_titre', 'label' => 'Titre'],
+            ['type' => 'radio', 'name' => 'bf_accord', 'linked_object' => 'ListeOuiNon', 'label' => 'Accord', 'required' => '1', 'handle' => 'h1'],
+        ]];
+
+        $converted = \FermeConsentCheckbox::convert($form);
+
+        $this->assertSame($form['template'][0], $converted['template'][0]);
+        $this->assertSame(
+            ['type' => 'checkbox', 'linked_object' => 'ListeAccord', 'required' => '1', 'name' => 'bf_accord', 'label' => 'Accord', 'handle' => 'h1'],
+            $converted['template'][1]
+        );
+        $this->assertSame($converted, \FermeConsentCheckbox::convert($converted), 'a form already converted is left alone');
     }
 
     /** @return array<string, array{type: string, body: array<string, mixed>}> */

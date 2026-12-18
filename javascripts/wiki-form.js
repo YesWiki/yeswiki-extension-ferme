@@ -1,6 +1,5 @@
-/* The farm's creation form: the address kept to a slug, the screenshot of the chosen theme, the access account of a protected wiki, and no sending before consent. */
+/* The farm's creation form: the address kept to a slug, the screenshot of the chosen theme, and the access account of a protected wiki. */
 ywInitEach('[data-ferme-form]', (block) => {
-  const form = block.closest('form')
   const slug = block.querySelector('[data-ferme-slug]')
   if (slug) {
     slug.addEventListener('input', () => {
@@ -25,22 +24,10 @@ ywInitEach('[data-ferme-form]', (block) => {
     access.querySelectorAll('input').forEach((input) => { input.disabled = !needed })
   }
 
-  const consent = () => {
-    if (!form) return
-    const refused = form.querySelector('input[type="radio"][name="bf_accord"][value="non"]')
-    const agreed = form.querySelector('input[type="radio"][name="bf_accord"][value="oui"]')
-    if (!refused || !agreed) return
-    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((submit) => {
-      submit.disabled = !agreed.checked
-    })
-  }
-
   block.addEventListener('change', () => {
     showScreenshot()
     showAccess()
   })
-  if (form) form.addEventListener('change', consent)
   showScreenshot()
   showAccess()
-  consent()
 })

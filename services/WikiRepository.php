@@ -124,7 +124,7 @@ class WikiRepository
                 'bf_mail' => (string)($wiki['adminEmail'] ?? $fallbackEmail),
                 'bf_dossier-wiki' => (string)$wiki['folder'],
                 'bf_dossier-wiki_exists' => '1',
-                'ListeOuiNon' => 'oui',
+                'bf_accord' => 'oui',
                 'antispam' => 1,
             ]);
             $imported[] = (string)$wiki['folder'];

@@ -61,8 +61,8 @@
       "form_text": "<div class=\"yw-alert yw-alert--info\">Les données personnelles collectées (nom et adresse mail) ne seront pas diffusées. Leur utilisation se limite à un usage interne pour diffuser des informations importantes (cf. <a href=\"{UtilisationDonnees}\" target=\"_blank\">Politique de gestion des données</a>).<br>Vous pouvez demander la suppression de votre wiki et de vos données en passant par <a href=\"{Contact}\">le formulaire de contact</a>.</div>"
     },
     {
-      "type": "radio",
-      "linked_object": "ListeOuiNon",
+      "type": "checkbox",
+      "linked_object": "ListeAccord",
       "name": "bf_accord",
       "label": "Je donne mon accord pour que ces données soient collectées",
       "required": "1",
