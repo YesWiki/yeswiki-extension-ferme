@@ -2,61 +2,73 @@
 
 namespace YesWiki\Ferme\Service;
 
-/**
- * What a deletion needs to know about the other entries, worked out once.
- *
- * Asking "does another entry claim this folder?" means reading every farm entry,
- * which costs half a second on a farm of a few thousand. Deleting three hundred
- * wikis one request at a time paid it three hundred times.
- */
+/** Which entries name which folder and belong to which account, read once: what two entries share must survive the deletion of one of them. */
 class DeletionPlan
 {
     private $byFolder = [];
+    private $byOwner = [];
 
-    /**
-     * @param array<string,array<string,mixed>> $entries as EntryManager::search returns them
-     */
+    /** Index the farm's entries, as EntryManager::search returns them. */
     public function index(array $entries): void
     {
         $this->byFolder = [];
+        $this->byOwner = [];
         foreach ($entries as $entry) {
-            $folder = (string)($entry['bf_dossier-wiki'] ?? '');
-            $idFiche = (string)($entry['id_fiche'] ?? '');
-            if ($folder === '' || $idFiche === '') {
+            if (!is_array($entry)) {
                 continue;
             }
-            $this->byFolder[$folder][] = $idFiche;
+            $idFiche = (string)($entry['id_fiche'] ?? '');
+            if ($idFiche === '') {
+                continue;
+            }
+            $folder = (string)($entry['bf_dossier-wiki'] ?? '');
+            if ($folder !== '') {
+                $this->byFolder[$folder][] = $idFiche;
+            }
+            $owner = (string)($entry['owner'] ?? '');
+            if ($owner !== '') {
+                $this->byOwner[$owner][] = $idFiche;
+            }
         }
     }
 
-    /**
-     * @return array<int,string> the entries other than this one naming that folder
-     */
+    /** The entries other than this one naming that folder. */
     public function others(string $folder, string $idFiche): array
     {
-        return array_values(array_filter(
-            $this->byFolder[$folder] ?? [],
-            function (string $other) use ($idFiche) {
-                return $other !== $idFiche;
-            }
-        ));
+        return self::without($this->byFolder[$folder] ?? [], $idFiche);
     }
 
-    /**
-     * An entry that has just been deleted claims nothing any more: without this, the
-     * second of two entries on one folder would be kept alive by the first, already gone.
-     */
+    /** The entries other than this one that account owns. */
+    public function othersOwnedBy(string $owner, string $idFiche): array
+    {
+        return self::without($this->byOwner[$owner] ?? [], $idFiche);
+    }
+
+    /** An entry just deleted claims nothing any more. */
     public function forget(string $idFiche): void
     {
-        foreach ($this->byFolder as $folder => $entries) {
-            $left = array_values(array_filter($entries, function (string $other) use ($idFiche) {
-                return $other !== $idFiche;
-            }));
+        $this->byFolder = self::forgetIn($this->byFolder, $idFiche);
+        $this->byOwner = self::forgetIn($this->byOwner, $idFiche);
+    }
+
+    private static function forgetIn(array $index, string $idFiche): array
+    {
+        foreach ($index as $key => $entries) {
+            $left = self::without($entries, $idFiche);
             if ($left === []) {
-                unset($this->byFolder[$folder]);
+                unset($index[$key]);
             } else {
-                $this->byFolder[$folder] = $left;
+                $index[$key] = $left;
             }
         }
+
+        return $index;
+    }
+
+    private static function without(array $entries, string $idFiche): array
+    {
+        return array_values(array_filter($entries, function (string $other) use ($idFiche) {
+            return $other !== $idFiche;
+        }));
     }
 }

@@ -1,13 +1,8 @@
 <?php
 
-/**
- * @license  https://www.gnu.org/licenses/agpl-3.0.en.html AGPL 3.0
- *
- * @see     https://yeswiki.net
- */
-
 namespace YesWiki\Ferme;
 
+use Tamtamchik\SimpleFlash\Flash;
 use YesWiki\Bazar\Service\EntryManager;
 use YesWiki\Core\Controller\CsrfTokenController;
 use YesWiki\Core\YesWikiHandler;
@@ -18,11 +13,7 @@ use YesWiki\Ferme\Service\StatsPresenter;
 use YesWiki\Ferme\Service\WikiStats;
 use YesWiki\Ferme\Service\WikiStatsStore;
 
-/**
- * Deleting a farm entry deletes the wiki behind it, which the ordinary confirmation
- * page has no way of knowing. This says what is about to go, and carries out the
- * deletion once the confirmation comes back.
- */
+/** Deleting a farm entry deletes its wiki: this says what is about to go, offers to delete the owner's account, and deletes once confirmed. */
 class __DeletePageHandler extends YesWikiHandler
 {
     public function run()
@@ -43,7 +34,11 @@ class __DeletePageHandler extends YesWikiHandler
         if (!empty($_GET['confirme']) && $_GET['confirme'] == 'oui' && $userCanDelete) {
             try {
                 if ($this->wiki->services->get(CsrfTokenController::class)->checkToken('main', 'POST', 'csrf-token', false)) {
-                    $this->wiki->services->get(FarmService::class)->deleteWikiFromEntry($tag);
+                    $withOwner = $this->wiki->UserIsAdmin() && !empty($_POST['delete_owner']);
+                    $account = $this->wiki->services->get(FarmService::class)->deleteWikiFromEntry($tag, $withOwner);
+                    if ($account !== null) {
+                        Flash::info($account);
+                    }
                 }
             } catch (FolderBusyException $busy) {
                 return '<div class="alert alert-warning">' . htmlspecialchars($busy->getMessage()) . '</div>';
@@ -57,9 +52,7 @@ class __DeletePageHandler extends YesWikiHandler
         return $userCanDelete ? $this->warn($tag, $entry) : '';
     }
 
-    /**
-     * @param array<string,mixed> $entry
-     */
+    /** The warning shown above the confirmation, with the wiki's numbers and the owner's account. */
     private function warn(string $tag, array $entry): string
     {
         $folder = (string)($entry['bf_dossier-wiki'] ?? '');
@@ -88,16 +81,11 @@ class __DeletePageHandler extends YesWikiHandler
             'lastActivity' => $stats === null ? '' : $presenter->age($stats['lastActivity'] ?? null),
             'alsoClaimedBy' => $farm->entriesClaiming($folder, $tag),
             'asleep' => $farm->wikiIsAsleep($folder),
+            'owner' => $this->wiki->UserIsAdmin() ? (string)($entry['owner'] ?? '') : '',
         ]);
     }
 
-    /**
-     * A wiki created minutes ago has not been measured yet, and "jamais mesuré" is
-     * no help to someone about to delete it. One wiki costs a dozen milliseconds,
-     * so it is counted here and now. Nothing is stored: it is about to go.
-     *
-     * @return array{stats:array<string,mixed>|null,error:?string}
-     */
+    /** Count a wiki never measured yet, without storing it since it is about to go. */
     private function measureNow(string $folder): array
     {
         try {

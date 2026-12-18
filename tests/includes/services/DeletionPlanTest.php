@@ -11,6 +11,7 @@ require_once 'tests/YesWikiTestCase.php';
 #[CoversMethod(DeletionPlan::class, 'index')]
 #[CoversMethod(DeletionPlan::class, 'others')]
 #[CoversMethod(DeletionPlan::class, 'forget')]
+#[CoversMethod(DeletionPlan::class, 'othersOwnedBy')]
 class DeletionPlanTest extends YesWikiTestCase
 {
     private DeletionPlan $plan;
@@ -20,9 +21,9 @@ class DeletionPlanTest extends YesWikiTestCase
         self::getWiki();
         $this->plan = new DeletionPlan();
         $this->plan->index([
-            'LouisE' => ['id_fiche' => 'LouisE', 'bf_dossier-wiki' => 'louise'],
-            'FicheUne' => ['id_fiche' => 'FicheUne', 'bf_dossier-wiki' => 'louise'],
-            'MonWiki' => ['id_fiche' => 'MonWiki', 'bf_dossier-wiki' => 'monwiki'],
+            'LouisE' => ['id_fiche' => 'LouisE', 'bf_dossier-wiki' => 'louise', 'owner' => 'Spammeur'],
+            'FicheUne' => ['id_fiche' => 'FicheUne', 'bf_dossier-wiki' => 'louise', 'owner' => 'Spammeur'],
+            'MonWiki' => ['id_fiche' => 'MonWiki', 'bf_dossier-wiki' => 'monwiki', 'owner' => 'Louise'],
             'SansDossier' => ['id_fiche' => 'SansDossier', 'bf_dossier-wiki' => ''],
         ]);
     }
@@ -43,15 +44,24 @@ class DeletionPlanTest extends YesWikiTestCase
     {
         $this->plan->forget('LouisE');
 
-        $this->assertSame(
-            [],
-            $this->plan->others('louise', 'FicheUne'),
-            'the second of two entries on one folder must not be spared by the first, already gone'
-        );
+        $this->assertSame([], $this->plan->others('louise', 'FicheUne'));
     }
 
     public function testAnEntryWithoutAFolderClaimsNothing()
     {
         $this->assertSame([], $this->plan->others('', 'SansDossier'));
+    }
+
+    public function testAnAccountOwningOtherEntriesIsNamed()
+    {
+        $this->assertSame(['FicheUne'], $this->plan->othersOwnedBy('Spammeur', 'LouisE'));
+        $this->assertSame([], $this->plan->othersOwnedBy('Louise', 'MonWiki'));
+    }
+
+    public function testAnAccountWhoseOtherEntryIsGoneOwnsNothingElse()
+    {
+        $this->plan->forget('FicheUne');
+
+        $this->assertSame([], $this->plan->othersOwnedBy('Spammeur', 'LouisE'));
     }
 }

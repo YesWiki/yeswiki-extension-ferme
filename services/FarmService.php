@@ -157,9 +157,9 @@ class FarmService
      *
      * @return array<int,array<string,mixed>>
      */
-    public function deleteWikisForApi(array $idFiches): array
+    public function deleteWikisForApi(array $idFiches, bool $withOwners = false): array
     {
-        return $this->remover->deleteMany($idFiches);
+        return $this->remover->deleteMany($idFiches, $withOwners);
     }
 
     public function wikiIsAsleep(string $folder): bool
@@ -191,9 +191,9 @@ class FarmService
         return $this->remover->otherEntriesClaiming($folder, $idFiche);
     }
 
-    public function deleteWikiFromEntry($id)
+    public function deleteWikiFromEntry($id, bool $withOwner = false): ?string
     {
-        $this->remover->deleteFromEntry($id);
+        return $this->remover->deleteFromEntry($id, $withOwner);
     }
 
     public function getWikiList()

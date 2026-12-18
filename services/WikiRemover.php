@@ -3,6 +3,8 @@
 namespace YesWiki\Ferme\Service;
 
 use YesWiki\Bazar\Service\EntryManager;
+use YesWiki\Core\Controller\UserController;
+use YesWiki\Core\Service\UserManager;
 use YesWiki\Ferme\Exception\FolderBusyException;
 use YesWiki\Wiki;
 
@@ -47,20 +49,21 @@ class WikiRemover
         return $this->deleteMany([$idFiche])[0];
     }
 
-    /** Delete several wikis in one go. */
-    public function deleteMany(array $idFiches): array
+    /** Delete several wikis in one go, and when asked the accounts that owned their entries. */
+    public function deleteMany(array $idFiches, bool $withOwners = false): array
     {
         $results = [];
         foreach ($idFiches as $idFiche) {
-            $results[] = $this->deleteOne(trim((string)$idFiche));
+            $results[] = $this->deleteOne(trim((string)$idFiche), $withOwners);
         }
 
         return $results;
     }
 
-    public function deleteFromEntry(string $idFiche): void
+    /** Delete the wiki of an entry from its deletion page, and say what became of its owner's account when asked. */
+    public function deleteFromEntry(string $idFiche, bool $withOwner = false): ?string
     {
-        $this->deleteOne($idFiche);
+        return $this->deleteOne($idFiche, $withOwner)['account'] ?? null;
     }
 
     /** Delete a wiki whose time ran out, entry and all, with no session behind the call. */
@@ -86,7 +89,7 @@ class WikiRemover
         $this->plan()->forget($idFiche);
     }
 
-    private function deleteOne(string $idFiche): array
+    private function deleteOne(string $idFiche, bool $withOwner = false): array
     {
         $this->timings = [];
         $started = microtime(true);
@@ -116,9 +119,33 @@ class WikiRemover
 
         $timings = $this->report($folder, $started);
 
-        return $kept === []
-            ? ['id_fiche' => $idFiche, 'success' => true, 'timings' => $timings]
-            : ['id_fiche' => $idFiche, 'success' => true, 'timings' => $timings, 'output' => _t('FERME_WIKI_KEPT_FOR') . ' ' . implode(', ', $kept)];
+        return ['id_fiche' => $idFiche, 'success' => true, 'timings' => $timings]
+            + ($kept === [] ? [] : ['output' => _t('FERME_WIKI_KEPT_FOR') . ' ' . implode(', ', $kept)])
+            + ($withOwner ? ['account' => $this->deleteOwner((string)($entry['owner'] ?? ''), $idFiche)] : []);
+    }
+
+    /** Delete the account that owned a deleted entry, unless it is an administrator or still owns another farm entry, and say what became of it. */
+    private function deleteOwner(string $owner, string $idFiche): string
+    {
+        $userManager = $this->wiki->services->get(UserManager::class);
+        $user = $owner === '' ? null : $userManager->getOneByName($owner);
+        if (empty($user)) {
+            return _t('FERME_OWNER_NO_ACCOUNT');
+        }
+        $others = $this->plan()->othersOwnedBy($owner, $idFiche);
+        if ($others !== []) {
+            return _t('FERME_OWNER_KEPT_OTHERS', ['name' => $owner, 'entries' => implode(', ', $others)]);
+        }
+        if ($this->wiki->UserIsAdmin($owner)) {
+            return _t('FERME_OWNER_KEPT_ADMIN', ['name' => $owner]);
+        }
+        try {
+            $this->wiki->services->get(UserController::class)->delete($user);
+        } catch (\Throwable $failed) {
+            return _t('FERME_OWNER_NOT_DELETED', ['name' => $owner]) . ' ' . $failed->getMessage();
+        }
+
+        return _t('FERME_OWNER_DELETED', ['name' => $owner]);
     }
 
     private function resolveFolder(string $idFiche)

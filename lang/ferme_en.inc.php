@@ -656,5 +656,13 @@ $GLOBALS['translations'] = array_merge(
         'FERME_WELCOME_MAIL_BODY' => "Hello {referent},\n\nYour wiki {title} is ready:\n{url}\n\nTo run it, log in with the username {username} and the password chosen at creation.\n\nThis wiki has a limited lifetime ({lifetime}): it expires on {expires}, in {daysLeft} days. You will get a mail before that date with a link to renew it.\n\nThe farm runs on your donations: {donateUrl}",
         'FERME_ROBOTS_NOT_WRITTEN' => 'Could not write',
         'FERME_WELCOME_MAIL_FAILED' => 'The wiki is created, but the welcome mail could not be sent:',
+        'FERME_DELETE_OWNERS' => 'Also delete the accounts that created these wikis',
+        'FERME_DELETE_OWNER' => 'Also delete the account %{name}, which created this wiki',
+        'FERME_DELETE_OWNERS_HELP' => 'Handy for spammers. An administrator account, or one that still owns another entry of the farm, is kept.',
+        'FERME_OWNER_DELETED' => 'Account %{name} deleted.',
+        'FERME_OWNER_NO_ACCOUNT' => 'The entry belonged to no account.',
+        'FERME_OWNER_KEPT_OTHERS' => 'Account %{name} kept: it still owns %{entries}.',
+        'FERME_OWNER_KEPT_ADMIN' => 'Account %{name} kept: it is an administrator.',
+        'FERME_OWNER_NOT_DELETED' => 'The account %{name} could not be deleted:',
     ]
 );

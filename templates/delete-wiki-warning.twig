@@ -52,3 +52,21 @@
         {% endif %}
     </dl>
 </div>
+{% if owner %}
+    <div class="checkbox ferme-delete-owner" id="ferme-delete-owner">
+        <label>
+            <input type="checkbox" name="delete_owner" value="1">
+            <strong>{{ _t("FERME_DELETE_OWNER", {name: owner}) }}</strong>
+        </label>
+        <p class="help-block">{{ _t("FERME_DELETE_OWNERS_HELP") }}</p>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var box = document.getElementById('ferme-delete-owner');
+            var form = document.querySelector('form[action*="confirme=oui"]');
+            if (box && form) {
+                form.insertBefore(box, form.querySelector('[type=submit]'));
+            }
+        });
+    </script>
+{% endif %}

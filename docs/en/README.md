@@ -22,7 +22,7 @@ Actions on the selection:
 - email the people responsible
 - back up
 - hibernate (read only) or wake
-- delete
+- delete, with or without the account that created each wiki (handy for spammers; administrators and accounts with other entries are kept)
 
 "Look for other wikis on this server" imports installed wikis that have no entry.
 

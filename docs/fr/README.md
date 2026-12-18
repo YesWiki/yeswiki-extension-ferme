@@ -22,7 +22,7 @@ Actions sur la sélection :
 - envoyer un mail aux personnes référentes
 - sauvegarder
 - mettre en hibernation (lecture seule) ou en sortir
-- supprimer
+- supprimer, avec ou sans le compte qui a créé chaque wiki (pratique pour les spammeurs ; les administrateurs et les comptes qui ont d'autres fiches sont gardés)
 
 "Rechercher d'autres wikis sur ce serveur" importe les wikis installés sans fiche.
 

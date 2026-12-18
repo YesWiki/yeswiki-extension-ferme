@@ -489,7 +489,7 @@ class ApiController extends YesWikiController
         }
 
         $started = microtime(true);
-        $results = $this->getService(FarmService::class)->deleteWikisForApi($idFiches);
+        $results = $this->getService(FarmService::class)->deleteWikisForApi($idFiches, $request->request->getBoolean('delete_owners'));
         $elapsed = microtime(true) - $started;
 
         if (count($idFiches) === 1 && !$request->request->has('id_fiches')) {

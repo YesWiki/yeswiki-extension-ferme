@@ -1021,6 +1021,7 @@ $(document).ready(function() {
     wikis.forEach(function(wiki) {
       $preview.append($('<div class="list-group-item">').text(wiki.title));
     });
+    $('#delete-owners').prop('checked', false);
     $('#delete-confirm-stage').show();
     $('#delete-progress-stage').hide();
     $('#delete-footer-confirm').show();
@@ -1031,6 +1032,7 @@ $(document).ready(function() {
 
   $('#btn-start-delete').on('click', function() {
     var wikis = selectedList();
+    var deleteOwners = $('#delete-owners').prop('checked');
     $('#delete-confirm-stage').hide();
     $('#delete-footer-confirm').hide();
     var $list = $('#delete-wikis-list').empty();
@@ -1049,10 +1051,11 @@ $(document).ready(function() {
     });
     $('#delete-progress-stage').show();
     $('#delete-footer-progress').show();
-    deleteAll(wikis);
+    deleteAll(wikis, deleteOwners);
   });
 
-  function deleteAll(wikis) {
+  function deleteAll(wikis, deleteOwners) {
+    var parallel = deleteOwners ? 1 : DELETE_PARALLEL;
     var chunks = [];
     for (var i = 0; i < wikis.length; i += DELETE_CHUNK) {
       chunks.push(wikis.slice(i, i + DELETE_CHUNK));
@@ -1063,7 +1066,7 @@ $(document).ready(function() {
     var running = 0;
 
     function pump() {
-      while (running < DELETE_PARALLEL && next < chunks.length) {
+      while (running < parallel && next < chunks.length) {
         send(chunks[next]);
         next++;
       }
@@ -1089,7 +1092,8 @@ $(document).ready(function() {
       postWithToken(deleteUrl, {
         id_fiches: chunk.map(function (wiki) {
           return wiki.idFiche;
-        })
+        }),
+        delete_owners: deleteOwners ? 1 : 0
       }).done(function (response) {
         var results = (response && response.results) || [];
         var seen = {};
@@ -1145,7 +1149,7 @@ $(document).ready(function() {
       $item.find('.delete-badge').text(i18n.deleteError).css('background-color', '#d9534f');
     }
 
-    var output = result.success ? result.output : result.error;
+    var output = result.success ? [result.output, result.account].filter(Boolean).join('\n') : result.error;
     if (output) {
       $item.find('.delete-output pre').text(output);
       $item.find('.delete-output').show();
