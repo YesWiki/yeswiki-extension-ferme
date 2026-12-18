@@ -199,7 +199,7 @@
     </div>
     {% endif %}
   {% endif %}
-</div> <!-- end .yeswiki-form -->
+</div>
 
 <style>
 .yeswiki-form {
@@ -230,7 +230,6 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   $('.yeswiki-farm-section-themes input[type="radio"]').click(function() {
-      console.log($(this).prop('checked'))
     if ($(this).prop('checked')) {
       $('.theme-screenshot').addClass('hide');
       $('.theme-screenshot:eq('+parseInt($(this).val())+')').removeClass('hide');
@@ -249,16 +248,5 @@ document.addEventListener('DOMContentLoaded', function() {
 
   $aclRadios.on('change', toggleAccessControl);
   toggleAccessControl();
-
-  $('#radioListeOuiNonoui').on('click', function(e) {
-    $('.btn-primary[type="submit"]').removeAttr('disabled');
-  });
-
-  // we don't allow to submit before CGUs and RGPD consent 
-  $('#radioListeOuiNonnon').on('click', function(e) {
-    $('.btn-primary[type="submit"]').attr('disabled','disabled');
-  });
-  $('#radioListeOuiNonnon').click();
-
 });
 </script>
