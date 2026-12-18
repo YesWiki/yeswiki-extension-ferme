@@ -17,9 +17,9 @@ class DeletionPlanTest extends FarmTestCase
         parent::setUp();
         $this->plan = new DeletionPlan();
         $this->plan->index([
-            'louise' => ['tag' => 'louise', 'bf_dossier-wiki' => 'louise'],
-            'fiche-une' => ['tag' => 'fiche-une', 'bf_dossier-wiki' => 'louise'],
-            'mon-wiki' => ['tag' => 'mon-wiki', 'bf_dossier-wiki' => 'monwiki'],
+            'louise' => ['tag' => 'louise', 'bf_dossier-wiki' => 'louise', 'owner' => 'Spammeur'],
+            'fiche-une' => ['tag' => 'fiche-une', 'bf_dossier-wiki' => 'louise', 'owner' => 'Spammeur'],
+            'mon-wiki' => ['tag' => 'mon-wiki', 'bf_dossier-wiki' => 'monwiki', 'owner' => 'Louise'],
             'sans-dossier' => ['tag' => 'sans-dossier', 'bf_dossier-wiki' => ''],
             'pas-un-tableau',
         ]);
@@ -47,5 +47,18 @@ class DeletionPlanTest extends FarmTestCase
     public function testAnEntryWithoutAFolderClaimsNothing(): void
     {
         $this->assertSame([], $this->plan->others('', 'sans-dossier'));
+    }
+
+    public function testAnAccountOwningOtherEntriesIsNamed(): void
+    {
+        $this->assertSame(['fiche-une'], $this->plan->othersOwnedBy('Spammeur', 'louise'));
+        $this->assertSame([], $this->plan->othersOwnedBy('Louise', 'mon-wiki'));
+    }
+
+    public function testAnAccountWhoseOtherEntryIsGoneOwnsNothingElse(): void
+    {
+        $this->plan->forget('fiche-une');
+
+        $this->assertSame([], $this->plan->othersOwnedBy('Spammeur', 'louise'));
     }
 }

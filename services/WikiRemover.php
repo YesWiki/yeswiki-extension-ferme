@@ -8,6 +8,8 @@ use YesWiki\Ferme\Exception\FolderBusyException;
 use YesWiki\Files\Service\LocalFiles;
 use YesWiki\Files\Service\Storage;
 use YesWiki\Identity\Service\AclService;
+use YesWiki\Identity\Service\UserManager;
+use YesWiki\Identity\Service\UserOperationsService;
 
 /** Takes a wiki of the farm away with core's `core:destroy`, and keeps the farm's own books: its entry, its numbers, the channel. */
 class WikiRemover
@@ -30,22 +32,24 @@ class WikiRemover
         private readonly WikiHibernator $hibernator,
         private readonly AclService $aclService,
         private readonly Storage $storage,
-        private readonly LocalFiles $localFiles
+        private readonly LocalFiles $localFiles,
+        private readonly UserManager $userManager,
+        private readonly UserOperationsService $userOperations
     ) {
     }
 
     /**
-     * Delete several wikis and their entries.
+     * Delete several wikis and their entries, and when asked the accounts that owned those entries.
      *
      * @param list<string> $tags
      *
      * @return list<array<string, mixed>>
      */
-    public function deleteMany(array $tags): array
+    public function deleteMany(array $tags, bool $withOwners = false): array
     {
         $results = [];
         foreach ($tags as $tag) {
-            $results[] = $this->deleteOne(trim($tag));
+            $results[] = $this->deleteOne(trim($tag), $withOwners);
         }
 
         return $results;
@@ -178,7 +182,7 @@ class WikiRemover
      *
      * @return array<string, mixed>
      */
-    private function deleteOne(string $tag): array
+    private function deleteOne(string $tag, bool $withOwner): array
     {
         if (!$this->aclService->isAdmin() && !$this->aclService->isOwner($tag)) {
             return ['tag' => $tag, 'success' => false, 'error' => _t('FERME_UNAUTHORIZED')];
@@ -207,7 +211,31 @@ class WikiRemover
         $this->mattermost->deleted($entry, $folder, $kept !== []);
 
         return ['tag' => $tag, 'success' => true, 'timings' => ['total' => (int)round((microtime(true) - $started) * 1000)]]
-            + ($kept === [] ? [] : ['output' => _t('FERME_WIKI_KEPT_FOR') . ' ' . implode(', ', $kept)]);
+            + ($kept === [] ? [] : ['output' => _t('FERME_WIKI_KEPT_FOR') . ' ' . implode(', ', $kept)])
+            + ($withOwner ? ['account' => $this->deleteOwner((string)($entry['owner'] ?? ''), $tag)] : []);
+    }
+
+    /** Delete the account that owned a deleted entry, unless it is an administrator or still owns another entry of the farm, and say what became of it. */
+    private function deleteOwner(string $owner, string $tag): string
+    {
+        $user = $owner === '' ? null : $this->userManager->getOneByName($owner);
+        if ($user === null) {
+            return _t('FERME_OWNER_NO_ACCOUNT');
+        }
+        $others = $this->plan()->othersOwnedBy($owner, $tag);
+        if ($others !== []) {
+            return _t('FERME_OWNER_KEPT_OTHERS', ['name' => $owner, 'entries' => implode(', ', $others)]);
+        }
+        if ($this->userManager->isInGroup('admins', $owner, false)) {
+            return _t('FERME_OWNER_KEPT_ADMIN', ['name' => $owner]);
+        }
+        try {
+            $this->userOperations->delete($user);
+        } catch (\Throwable $failed) {
+            return _t('FERME_OWNER_NOT_DELETED', ['name' => $owner]) . ' ' . $failed->getMessage();
+        }
+
+        return _t('FERME_OWNER_DELETED', ['name' => $owner]);
     }
 
     private function deleteEntry(string $tag): void

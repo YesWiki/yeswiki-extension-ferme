@@ -163,16 +163,16 @@ ywInitEach('#ferme-wikis', (screen) => {
     return { ok, messages: describe(data), link: data.url ? { url: data.url, label: `${data.file || ''} ${data.size || ''}`.trim() } : null }
   }
 
-  const runDelete = async (entries, targets) => {
+  const runDelete = async (entries, targets, extra) => {
     let ok = 0
     for (let start = 0; start < targets.length; start += 5) {
       const chunk = targets.slice(start, start + 5)
       chunk.forEach((target) => { entries.get(target.tag).status.textContent = t.running })
-      const data = await post(config.api.delete, { tags: chunk.map((target) => target.tag) })
+      const data = await post(config.api.delete, { tags: chunk.map((target) => target.tag), delete_owners: extra.deleteOwners ? '1' : '0' })
       ;(data.results || []).forEach((result) => {
         const entry = entries.get(result.tag)
         if (!entry) return
-        report(entry, result.success, [result.error, result.output])
+        report(entry, result.success, [result.error, result.output, result.account])
         if (result.success) ok += 1
       })
       if (data.error) chunk.forEach((target) => report(entries.get(target.tag), false, [data.error]))
@@ -196,7 +196,7 @@ ywInitEach('#ferme-wikis', (screen) => {
 
     let ok = 0
     if (action === 'delete') {
-      ok = await runDelete(entries, targets)
+      ok = await runDelete(entries, targets, extra)
       progress.value = targets.length
     } else {
       for (const [index, target] of targets.entries()) {
@@ -241,6 +241,13 @@ ywInitEach('#ferme-wikis', (screen) => {
       modalBody.append(form)
     }
 
+    let owners = null
+    if (action === 'delete') {
+      owners = element('input', { type: 'checkbox', name: 'delete_owners' })
+      modalBody.append(element('label', { className: 'ferme-owners' }, [owners, ` ${t.deleteOwners}`]))
+      modalBody.append(element('p', { className: 'ferme-muted', text: t.deleteOwnersHelp }))
+    }
+
     const go = button(definition.confirm || t.start, definition.danger ? 'yw-btn--danger' : 'yw-btn--primary', () => {
       if (form) {
         const subject = form.elements.subject.value.trim()
@@ -252,6 +259,11 @@ ywInitEach('#ferme-wikis', (screen) => {
         extra.subject = subject
         extra.body = body
         form.remove()
+      }
+      if (owners) {
+        extra.deleteOwners = owners.checked
+        owners.closest('label').nextElementSibling.remove()
+        owners.closest('label').remove()
       }
       list.remove()
       start(action, targets, extra)

@@ -84,7 +84,7 @@ class FarmApiController extends YesWikiController
         }
         $tags = array_values(array_filter(array_map('strval', (array)$request->request->all('tags')), static fn (string $tag): bool => $tag !== ''));
 
-        return new ApiResponse(['results' => $this->getService(WikiRemover::class)->deleteMany($tags)]);
+        return new ApiResponse(['results' => $this->getService(WikiRemover::class)->deleteMany($tags, $request->request->getBoolean('delete_owners'))]);
     }
 
     #[Route('/api/ferme/wikis/mail', methods: ['POST'], options: ['acl' => ['@admins']])]

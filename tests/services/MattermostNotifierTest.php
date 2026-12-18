@@ -46,7 +46,7 @@ class MattermostNotifierTest extends FarmTestCase
         $notifier->created($this->fiche(), 'monwiki');
 
         $texte = $notifier->envoyes[0]['text'];
-        $this->assertStringContainsString('deletepage', $texte);
+        $this->assertStringContainsString('deletewiki', $texte);
         $this->assertStringContainsString('fiche-louise', $texte);
         $this->assertStringContainsString('](', $texte);
     }
@@ -72,7 +72,7 @@ class MattermostNotifierTest extends FarmTestCase
 
         $texte = $notifier->envoyes[0]['text'];
         $this->assertStringContainsString('https://ferme.exemple.org/monwiki/', $texte);
-        $this->assertStringNotContainsString('deletepage', $texte);
+        $this->assertStringNotContainsString('deletewiki', $texte);
     }
 
     public function testAWikiThatLooksLikeSpamIsFlaggedRedAtBirth(): void

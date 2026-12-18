@@ -494,3 +494,11 @@
     margin-left: 0;
   }
 }
+
+.ferme-owners {
+  display: flex;
+  gap: var(--yw-space-sm-x, 0.5em);
+  align-items: center;
+  margin-top: var(--yw-space-sm-y);
+  font-weight: 600;
+}

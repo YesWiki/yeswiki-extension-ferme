@@ -46,6 +46,7 @@ The farm's wikis, on the AdminWikis page. The figures come from the last measure
 - Unfold a wiki to see its activity over a year, its suspicious pages (each one can be marked as not spam) and its archives.
 - Each wiki's menu opens it, shows or edits its entry, migrates it, measures it again, archives it, puts it to sleep or wakes it, adds or removes the super admin, cleans its spam, writes to its referent, changes its lifetime, or deletes it.
 - Select wikis, or every wiki the filter keeps, to do the same to all of them.
+- When deleting, tick "Also delete the accounts" to remove the account that created each wiki. An administrator, or an account that still owns another entry, is kept.
 - "Look for other wikis on this server" lists the wikis found in the farm's folder that have no entry, and gives an entry to those you pick.
 
 ### Creation form
@@ -153,7 +154,7 @@ The content is appended to that page of the new wiki, which is created when miss
 - `extensions`: switched on in every new wiki.
 - `extra-config`: settings given to every new wiki, locked in its settings screen.
 - `archive-keep`: how long a wiki's archives are kept, in seconds, 0 for ever.
-- `mattermost-webhook`: notifies a channel on each creation and deletion.
+- `mattermost-webhook`: notifies a channel on each creation and deletion. The message's "Delete this wiki" link opens `/Entry/deletewiki`, which also offers to delete the creator's account.
 
 ### Welcome mail
 

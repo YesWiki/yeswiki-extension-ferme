@@ -1,0 +1,19 @@
+{{ include_css('extensions/ferme/styles/ferme.css') }}
+<div class="ferme ferme-delete">
+  <h2>{{ _t('FERME_DELETE_WIKI_TITLE') }}</h2>
+  {% if error %}
+    <p class="yw-alert yw-alert--danger">{{ error }}</p>
+  {% endif %}
+  {% if entry %}
+    <p class="yw-alert yw-alert--danger">{{ _t('FERME_DELETE_WIKI_WARNING', {title: entry.bf_titre|default(entry.tag), folder: entry['bf_dossier-wiki']|default('')}) }}</p>
+    <form method="post" action="{{ action }}">
+      <input type="hidden" name="csrf-token" value="{{ token }}">
+      {% if owner %}
+        <label class="ferme-owners"><input type="checkbox" name="delete_owner" value="1"> {{ _t('FERME_DELETE_OWNER', {name: owner}) }}</label>
+        <p class="ferme-muted">{{ _t('FERME_DELETE_OWNERS_HELP') }}</p>
+      {% endif %}
+      <a class="yw-btn" href="{{ cancel }}">{{ _t('FERME_CANCEL') }}</a>
+      <button type="submit" class="yw-btn yw-btn--danger">{{ icon('trash') }} {{ _t('FERME_DELETE_CONFIRM_BTN') }}</button>
+    </form>
+  {% endif %}
+</div>

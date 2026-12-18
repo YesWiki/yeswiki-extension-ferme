@@ -40,6 +40,7 @@ use YesWiki\Files\Service\Storage;
 use YesWiki\Identity\Service\AclService;
 use YesWiki\Identity\Service\AuthenticationService;
 use YesWiki\Identity\Service\UserManager;
+use YesWiki\Identity\Service\UserOperationsService;
 use YesWiki\Kernel\Service\ExtensionRegistry;
 use YesWiki\Kernel\Service\InstanceConfiguration;
 use YesWiki\Kernel\Service\Mailer;
@@ -159,7 +160,7 @@ abstract class FarmTestCase extends YesWikiTestCase
             WelcomeMailer::class => new WelcomeMailer($config, $this->service(FarmMailer::class), $this->service(WikiLifetime::class)),
             MattermostNotifier::class => new MattermostNotifier($config, $this->service(SpamScore::class), $core->get(UrlFormatter::class), $core->get(AuthenticationService::class)),
             WikiCreator::class => new WikiCreator($config, $this->service(InstanceConsole::class), $this->service(ModelLibrary::class), $this->service(WikiConfigEditor::class), $this->service(FolderLock::class), $this->service(MattermostNotifier::class), $this->service(WelcomeMailer::class), $this->service(StatsRefresher::class), $core->get(UserManager::class), $core->get(UrlFormatter::class), $this->service(InstanceDatabase::class)),
-            WikiRemover::class => new WikiRemover($config, $this->service(InstanceConsole::class), $this->service(InstanceDatabase::class), $core->get(EntryManager::class), $this->service(WikiStatsStore::class), $this->service(MattermostNotifier::class), $this->service(FolderLock::class), $this->service(WikiHibernator::class), $core->get(AclService::class), $storage, new LocalFiles()),
+            WikiRemover::class => new WikiRemover($config, $this->service(InstanceConsole::class), $this->service(InstanceDatabase::class), $core->get(EntryManager::class), $this->service(WikiStatsStore::class), $this->service(MattermostNotifier::class), $this->service(FolderLock::class), $this->service(WikiHibernator::class), $core->get(AclService::class), $storage, new LocalFiles(), $core->get(UserManager::class), $core->get(UserOperationsService::class)),
             SpamCleaner::class => new SpamCleaner($config, $this->service(WikiPages::class), $this->service(InstanceConsole::class), $this->service(FolderLock::class), $this->service(WikiHibernator::class), $this->service(StatsRefresher::class), $this->service(SpamFingerprints::class), $this->service(SpamApprovals::class), $storage),
             WikiMigrator::class => new WikiMigrator($config, $this->service(InstanceConsole::class), $this->service(FolderLock::class), $this->service(WikiHibernator::class), $this->service(StatsRefresher::class)),
             FarmDashboard::class => new FarmDashboard(),

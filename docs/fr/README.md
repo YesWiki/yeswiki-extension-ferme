@@ -46,6 +46,7 @@ Les wikis de la ferme, sur la page AdminWikis. Les chiffres viennent de la derni
 - Déplier un wiki montre son activité sur un an, ses pages suspectes (chacune peut être marquée « pas du spam ») et ses archives.
 - Le menu de chaque wiki l'ouvre, montre ou modifie sa fiche, le migre, le mesure à nouveau, l'archive, le met en hibernation ou le réveille, ajoute ou retire le super admin, nettoie son spam, écrit à son référent, change sa durée de vie, ou le supprime.
 - Sélectionnez des wikis, ou tous ceux que garde le filtre, pour leur faire la même chose.
+- À la suppression, cochez « Supprimer aussi les comptes » pour effacer le compte qui a créé chaque wiki. Un administrateur, ou un compte qui possède encore une autre fiche, est gardé.
 - « Chercher d'autres wikis sur ce serveur » liste les wikis du dossier de la ferme qui n'ont pas de fiche, et en donne une à ceux que vous choisissez.
 
 ### Formulaire de création
@@ -153,7 +154,7 @@ Le contenu est ajouté à cette page du nouveau wiki, créée si elle n'existe p
 - `extensions` : activées dans chaque nouveau wiki.
 - `extra-config` : réglages donnés à chaque nouveau wiki, verrouillés dans son écran de réglages.
 - `archive-keep` : durée de conservation des archives d'un wiki, en secondes, 0 pour toujours.
-- `mattermost-webhook` : prévient un canal à chaque création et suppression.
+- `mattermost-webhook` : prévient un canal à chaque création et suppression. Le lien « Supprimer ce wiki » du message ouvre `/Fiche/deletewiki`, qui propose aussi de supprimer le compte du créateur.
 
 ### Mail de bienvenue
 

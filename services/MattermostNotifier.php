@@ -85,7 +85,7 @@ class MattermostNotifier
         $links = ['[' . _t('FERME_HOOK_OPEN_WIKI') . '](' . $this->config->wikiUrl($folder) . ')'];
         if ($tag !== '') {
             $links[] = '[' . _t('FERME_HOOK_SEE_ENTRY') . '](' . $this->urlFormatter->href('', $tag, null, false) . ')';
-            $links[] = '**[' . _t('FERME_HOOK_DELETE') . '](' . $this->urlFormatter->href('deletepage', $tag, null, false) . ')**';
+            $links[] = '**[' . _t('FERME_HOOK_DELETE') . '](' . $this->urlFormatter->href('deletewiki', $tag, null, false) . ')**';
         }
 
         return implode(' · ', $links);
